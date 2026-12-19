@@ -486,7 +486,7 @@
 (() => {
   'use strict';
 
-  const DEFAULT_SUPABASE_URL = 'https://qulndltpdmuoqdvdalbp.supabase.co/rest/v1/';
+const DEFAULT_SUPABASE_URL = 'https://qulndltpdmuoqdvdalbp.supabase.co/rest/v1/';
 const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_tAAN3gZcZN0NsqjGzpTcHA_KpT8uJJ6';
 const SUPABASE_BUCKET = 'videos';
 
@@ -535,13 +535,21 @@ const SUPABASE_BUCKET = 'videos';
   let toastTimer;
   function toast(msg) {
     const el = $('#toast'); el.textContent = msg; el.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
   }
 
   const readJson = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || ''); } catch { return fb; } };
   const writeJson = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
-  function loadSettings() { return { ...DEFAULT_SETTINGS, ...readJson(LS_SETTINGS, {}) }; }
+  function loadSettings() {
+    const saved = readJson(LS_SETTINGS, {});
+    return {
+      ...DEFAULT_SETTINGS,
+      ...saved,
+      supabaseUrl: (DEFAULT_SUPABASE_URL || saved.supabaseUrl || '').trim(),
+      supabaseAnonKey: (DEFAULT_SUPABASE_ANON_KEY || saved.supabaseAnonKey || '').trim()
+    };
+  }
   function saveSettings(s) { writeJson(LS_SETTINGS, s); applySettings(); }
   function applySettings() {
     const s = loadSettings();
@@ -553,8 +561,8 @@ const SUPABASE_BUCKET = 'videos';
 
   function getSupabaseConfig() {
     const s = loadSettings();
-    const url = (s.supabaseUrl || DEFAULT_SUPABASE_URL || '').trim().replace(/\/+$/, '');
-    const key = (s.supabaseAnonKey || DEFAULT_SUPABASE_ANON_KEY || '').trim();
+    const url = (DEFAULT_SUPABASE_URL || s.supabaseUrl || '').trim().replace(/\/+$/, '');
+    const key = (DEFAULT_SUPABASE_ANON_KEY || s.supabaseAnonKey || '').trim();
     return { url, key, enabled: Boolean(url && key) };
   }
 
@@ -609,7 +617,10 @@ const SUPABASE_BUCKET = 'videos';
       }),
       body: file
     });
-    if (!res.ok) throw new Error(`Storage error ${res.status}`);
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      throw new Error(`Storage ${res.status}${body ? `: ${body.slice(0, 90)}` : ''}`);
+    }
     return `${cfg.url}/storage/v1/object/public/${SUPABASE_BUCKET}/${encodedPath}`;
   }
 
@@ -633,7 +644,10 @@ const SUPABASE_BUCKET = 'videos';
         created_at: v.createdAt
       })
     });
-    if (!res.ok) throw new Error(`REST insert error ${res.status}`);
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      throw new Error(`DB ${res.status}${body ? `: ${body.slice(0, 90)}` : ''}`);
+    }
   }
 
   async function sbPatchVideoRow(v) {
@@ -823,7 +837,9 @@ const SUPABASE_BUCKET = 'videos';
     for (const lv of localList) map.set(lv.id, { ...(map.get(lv.id) || {}), ...lv, source: 'local' });
     state.videos = Array.from(map.values()).sort((a, b) => b.createdAt - a.createdAt);
     if (notify) {
+      const cfg = getSupabaseConfig();
       if (state.supabaseSyncOk) toast(`Supabase: ${sbList.length} видео`);
+      else if (cfg.enabled) toast('Supabase не ответил: проверь URL, ключ и RLS');
       else if (state.remoteSyncOk) toast(`Манифест: ${manifestList.length} видео`);
       else toast('Показаны локальные видео');
     }
@@ -1292,8 +1308,9 @@ const SUPABASE_BUCKET = 'videos';
             toast('Видео опубликовано в облаке');
             state.view = 'home'; render();
             return;
-          } catch {
-            toast('Ошибка Supabase, сохраняю локально');
+          } catch (err) {
+            toast(`Ошибка Supabase: ${err?.message || err}`);
+            return;
           }
         }
         const localVideo = { ...base, blob: file, source: 'local' };
