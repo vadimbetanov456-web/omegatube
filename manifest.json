@@ -1,7 +1,7 @@
 {
   "name": "OmegaTube",
   "short_name": "OmegaTube",
-  "description": "Видеоплатформа и лента роликов с бэкендом на Supabase",
+  "description": "Видеоплатформа и лента роликов",
   "start_url": "/omegatube/",
   "scope": "/omegatube/",
   "display": "standalone",
