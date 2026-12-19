@@ -535,7 +535,7 @@ const SUPABASE_BUCKET = 'videos';
   let toastTimer;
   function toast(msg) {
     const el = $('#toast'); el.textContent = msg; el.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3400);
   }
 
   const readJson = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || ''); } catch { return fb; } };
@@ -574,6 +574,12 @@ const SUPABASE_BUCKET = 'videos';
     };
   }
 
+  function sanitizePathPart(part) {
+    return String(part || 'user')
+      .trim()
+      .replace(/[^a-zA-Z0-9._-]/g, '_');
+  }
+
   async function sbFetchVideos() {
     const cfg = getSupabaseConfig();
     if (!cfg.enabled) { state.supabaseSyncOk = false; return []; }
@@ -608,8 +614,14 @@ const SUPABASE_BUCKET = 'videos';
   async function sbUploadFile(file, objectPath) {
     const cfg = getSupabaseConfig();
     if (!cfg.enabled) throw new Error('Supabase не настроен');
-    const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
-    const res = await fetch(`${cfg.url}/storage/v1/object/${SUPABASE_BUCKET}/${encodedPath}`, {
+    const cleanBucket = sanitizePathPart(SUPABASE_BUCKET || 'videos');
+    const cleanPath = String(objectPath || '')
+      .split('/')
+      .filter(Boolean)
+      .map(sanitizePathPart)
+      .join('/');
+    const endpoint = `${cfg.url}/storage/v1/object/${cleanBucket}/${cleanPath}`;
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: sbHeaders(cfg, {
         'Content-Type': file.type || 'application/octet-stream',
@@ -619,9 +631,9 @@ const SUPABASE_BUCKET = 'videos';
     });
     if (!res.ok) {
       const body = await res.text().catch(() => '');
-      throw new Error(`Storage ${res.status}${body ? `: ${body.slice(0, 90)}` : ''}`);
+      throw new Error(`Storage ${res.status}${body ? `: ${body.slice(0, 140)}` : ''}`);
     }
-    return `${cfg.url}/storage/v1/object/public/${SUPABASE_BUCKET}/${encodedPath}`;
+    return `${cfg.url}/storage/v1/object/public/${cleanBucket}/${cleanPath}`;
   }
 
   async function sbInsertVideoRow(v) {
@@ -646,7 +658,7 @@ const SUPABASE_BUCKET = 'videos';
     });
     if (!res.ok) {
       const body = await res.text().catch(() => '');
-      throw new Error(`DB ${res.status}${body ? `: ${body.slice(0, 90)}` : ''}`);
+      throw new Error(`DB ${res.status}${body ? `: ${body.slice(0, 140)}` : ''}`);
     }
   }
 
@@ -1295,11 +1307,12 @@ const SUPABASE_BUCKET = 'videos';
           try {
             toast('Загрузка в Supabase...');
             const ext = (file.name.split('.').pop() || 'mp4').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'mp4';
-            const videoUrl = await sbUploadFile(file, `${user}/${id}.${ext}`);
+            const safeUser = sanitizePathPart(user);
+            const videoUrl = await sbUploadFile(file, `${safeUser}/${id}.${ext}`);
             let posterUrl = '';
             if (poster) {
               const pBlob = await (await fetch(poster)).blob();
-              posterUrl = await sbUploadFile(pBlob, `${user}/${id}.jpg`);
+              posterUrl = await sbUploadFile(pBlob, `${safeUser}/${id}.jpg`);
             }
             const cloudVideo = { ...base, url: videoUrl, poster: posterUrl, source: 'supabase' };
             await sbInsertVideoRow(cloudVideo);
