@@ -486,6 +486,10 @@
 (() => {
   'use strict';
 
+  const DEFAULT_SUPABASE_URL = '';
+  const DEFAULT_SUPABASE_ANON_KEY = '';
+  const SUPABASE_BUCKET = 'videos';
+
   const LS_USERS = 'omegatube_users_v3';
   const LS_SESSION = 'omegatube_session_v3';
   const LS_NOTIFS = 'omegatube_notifs_v3';
@@ -513,14 +517,15 @@
 
   const DEFAULT_SETTINGS = {
     uiMode: 'auto', theme: 'iron', introEnabled: true, cursorEnabled: true,
-    contextMenuEnabled: true, manifestUrl: './manifest.json'
+    contextMenuEnabled: true, manifestUrl: './manifest.json',
+    supabaseUrl: DEFAULT_SUPABASE_URL, supabaseAnonKey: DEFAULT_SUPABASE_ANON_KEY
   };
   const SEED_POPULAR = [{ q: 'OmegaTube', c: 12 }, { q: 'обзор', c: 9 }, { q: 'геймплей', c: 7 }, { q: 'музыка', c: 5 }];
 
   let state = {
     view: 'home', filter: 'all', sort: 'new', tag: '', activePlaylistId: null,
     search: '', currentVideoId: null, videos: [], authMode: 'login',
-    miniVideoId: null, replyOpenFor: null, remoteSyncOk: false
+    miniVideoId: null, replyOpenFor: null, remoteSyncOk: false, supabaseSyncOk: false
   };
 
   const $ = (s) => document.querySelector(s);
@@ -544,6 +549,124 @@
     document.documentElement.classList.toggle('ui-mobile', s.uiMode === 'mobile');
     document.documentElement.classList.toggle('ui-desktop', s.uiMode === 'desktop');
     document.documentElement.classList.toggle('cursor-on', Boolean(s.cursorEnabled));
+  }
+
+  function getSupabaseConfig() {
+    const s = loadSettings();
+    const url = (s.supabaseUrl || DEFAULT_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+    const key = (s.supabaseAnonKey || DEFAULT_SUPABASE_ANON_KEY || '').trim();
+    return { url, key, enabled: Boolean(url && key) };
+  }
+
+  function sbHeaders(cfg, extra = {}) {
+    return {
+      apikey: cfg.key,
+      Authorization: `Bearer ${cfg.key}`,
+      ...extra
+    };
+  }
+
+  async function sbFetchVideos() {
+    const cfg = getSupabaseConfig();
+    if (!cfg.enabled) { state.supabaseSyncOk = false; return []; }
+    try {
+      const res = await fetch(`${cfg.url}/rest/v1/videos?select=*&order=created_at.desc`, {
+        headers: sbHeaders(cfg),
+        cache: 'no-store'
+      });
+      if (!res.ok) { state.supabaseSyncOk = false; return []; }
+      const rows = await res.json();
+      state.supabaseSyncOk = true;
+      return (Array.isArray(rows) ? rows : []).map((r) => ({
+        id: String(r.id),
+        title: String(r.title || 'Без названия'),
+        desc: String(r.description || ''),
+        tags: Array.isArray(r.tags) ? r.tags : [],
+        poster: String(r.poster_url || ''),
+        url: String(r.video_url || ''),
+        author: String(r.author || DEV_USER),
+        likes: Number(r.likes || 0),
+        comments: Array.isArray(r.comments) ? r.comments : [],
+        pinnedCommentId: r.pinned_comment_id || null,
+        createdAt: Number(r.created_at || Date.now()),
+        source: 'supabase'
+      }));
+    } catch {
+      state.supabaseSyncOk = false;
+      return [];
+    }
+  }
+
+  async function sbUploadFile(file, objectPath) {
+    const cfg = getSupabaseConfig();
+    if (!cfg.enabled) throw new Error('Supabase не настроен');
+    const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
+    const res = await fetch(`${cfg.url}/storage/v1/object/${SUPABASE_BUCKET}/${encodedPath}`, {
+      method: 'POST',
+      headers: sbHeaders(cfg, {
+        'Content-Type': file.type || 'application/octet-stream',
+        'x-upsert': 'true'
+      }),
+      body: file
+    });
+    if (!res.ok) throw new Error(`Storage error ${res.status}`);
+    return `${cfg.url}/storage/v1/object/public/${SUPABASE_BUCKET}/${encodedPath}`;
+  }
+
+  async function sbInsertVideoRow(v) {
+    const cfg = getSupabaseConfig();
+    if (!cfg.enabled) throw new Error('Supabase не настроен');
+    const res = await fetch(`${cfg.url}/rest/v1/videos`, {
+      method: 'POST',
+      headers: sbHeaders(cfg, { 'Content-Type': 'application/json', Prefer: 'return=representation' }),
+      body: JSON.stringify({
+        id: v.id,
+        title: v.title,
+        description: v.desc || '',
+        author: v.author,
+        tags: v.tags || [],
+        video_url: v.url,
+        poster_url: v.poster || '',
+        likes: v.likes || 0,
+        pinned_comment_id: v.pinnedCommentId || null,
+        comments: v.comments || [],
+        created_at: v.createdAt
+      })
+    });
+    if (!res.ok) throw new Error(`REST insert error ${res.status}`);
+  }
+
+  async function sbPatchVideoRow(v) {
+    const cfg = getSupabaseConfig();
+    if (!cfg.enabled) return false;
+    try {
+      const res = await fetch(`${cfg.url}/rest/v1/videos?id=eq.${encodeURIComponent(v.id)}`, {
+        method: 'PATCH',
+        headers: sbHeaders(cfg, { 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
+        body: JSON.stringify({
+          likes: v.likes || 0,
+          pinned_comment_id: v.pinnedCommentId || null,
+          comments: v.comments || []
+        })
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async function sbDeleteVideoRow(id) {
+    const cfg = getSupabaseConfig();
+    if (!cfg.enabled) return false;
+    try {
+      const res = await fetch(`${cfg.url}/rest/v1/videos?id=eq.${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: sbHeaders(cfg)
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
   }
 
   const loadLikedIds = () => new Set(readJson(LS_LIKES, []));
@@ -573,11 +696,13 @@
   }
 
   async function updateStorageBadge() {
-    const el = $('#storageBadge'); if (!el || !navigator.storage?.estimate) return;
-    try {
-      const { usage = 0 } = await navigator.storage.estimate();
-      el.textContent = `IndexedDB: ${(usage / (1024 * 1024)).toFixed(1)} МБ`;
-    } catch {}
+    const el = $('#storageBadge'); if (!el) return;
+    const cfg = getSupabaseConfig();
+    let mb = '';
+    if (navigator.storage?.estimate) {
+      try { const { usage = 0 } = await navigator.storage.estimate(); mb = `${(usage / (1024 * 1024)).toFixed(1)} МБ`; } catch {}
+    }
+    el.textContent = cfg.enabled ? `Supabase${mb ? ` · ${mb}` : ''}` : `IndexedDB${mb ? ` · ${mb}` : ''}`;
   }
 
   async function hashPass(password) {
@@ -676,18 +801,11 @@
       return arr
         .filter((x) => x && x.id && x.url)
         .map((x) => ({
-          id: String(x.id),
-          title: String(x.title || 'Без названия'),
-          desc: String(x.desc || ''),
-          tags: Array.isArray(x.tags) ? x.tags : [],
-          poster: String(x.poster || ''),
-          url: String(x.url),
-          author: String(x.author || DEV_USER),
-          likes: Number(x.likes || 0),
-          comments: Array.isArray(x.comments) ? x.comments : [],
-          pinnedCommentId: x.pinnedCommentId || null,
-          createdAt: Number(x.createdAt || Date.now()),
-          source: 'remote'
+          id: String(x.id), title: String(x.title || 'Без названия'), desc: String(x.desc || ''),
+          tags: Array.isArray(x.tags) ? x.tags : [], poster: String(x.poster || ''), url: String(x.url),
+          author: String(x.author || DEV_USER), likes: Number(x.likes || 0),
+          comments: Array.isArray(x.comments) ? x.comments : [], pinnedCommentId: x.pinnedCommentId || null,
+          createdAt: Number(x.createdAt || Date.now()), source: 'remote'
         }));
     } catch {
       state.remoteSyncOk = false;
@@ -698,12 +816,17 @@
   async function reloadAllVideos(notify = false) {
     let localList = [];
     try { localList = await dbGetAllVideos(); } catch { localList = []; }
-    const remoteList = await fetchRemoteManifest();
+    const [manifestList, sbList] = await Promise.all([fetchRemoteManifest(), sbFetchVideos()]);
     const map = new Map();
-    for (const rv of remoteList) map.set(rv.id, rv);
+    for (const mv of manifestList) map.set(mv.id, mv);
+    for (const sv of sbList) map.set(sv.id, sv);
     for (const lv of localList) map.set(lv.id, { ...(map.get(lv.id) || {}), ...lv, source: 'local' });
     state.videos = Array.from(map.values()).sort((a, b) => b.createdAt - a.createdAt);
-    if (notify) toast(state.remoteSyncOk ? `Синхронизировано (${remoteList.length} из сети)` : 'Показаны только локальные видео');
+    if (notify) {
+      if (state.supabaseSyncOk) toast(`Supabase: ${sbList.length} видео`);
+      else if (state.remoteSyncOk) toast(`Манифест: ${manifestList.length} видео`);
+      else toast('Показаны локальные видео');
+    }
   }
 
   const blobUrls = new Map();
@@ -849,9 +972,7 @@
     });
   }
 
-  function commentsCount(v) {
-    return (v.comments || []).reduce((sum, c) => sum + 1 + ((c.replies || []).length), 0);
-  }
+  function commentsCount(v) { return (v.comments || []).reduce((sum, c) => sum + 1 + ((c.replies || []).length), 0); }
 
   function filteredVideos() {
     const q = state.search.trim().toLowerCase(), me = getSession(), users = loadUsers(), subs = loadSubs(), wl = loadWatchLater();
@@ -877,29 +998,19 @@
   function renderCommentsHtml(v) {
     const raw = Array.isArray(v.comments) ? v.comments : [];
     if (!raw.length) return '<div class="sd-empty">Комментариев пока нет. Напишите первый.</div>';
-
     const firstCommentId = raw.reduce((oldest, cur) => (!oldest || cur.createdAt < oldest.createdAt ? cur : oldest), null)?.id;
     const comments = [...raw].sort((a, b) => (b.id === v.pinnedCommentId ? 1 : 0) - (a.id === v.pinnedCommentId ? 1 : 0) || b.createdAt - a.createdAt);
     const me = getSession() || 'guest';
     const isVideoOwner = getSession() && getSession() === v.author;
 
     return comments.map((c) => {
-      const isAuthor = c.author === v.author;
-      const isFirst = c.id === firstCommentId;
-      const isPinned = v.pinnedCommentId === c.id;
+      const isAuthor = c.author === v.author, isFirst = c.id === firstCommentId, isPinned = v.pinnedCommentId === c.id;
       const canDel = getSession() && (getSession() === c.author || getSession() === DEV_USER);
-      const replies = Array.isArray(c.replies) ? c.replies : [];
-      const reactions = c.reactions || {};
-
+      const replies = Array.isArray(c.replies) ? c.replies : [], reactions = c.reactions || {};
       return `
         <div class="comment-item ${isAuthor ? 'is-author' : ''} ${isPinned ? 'is-pinned' : ''}">
           <div class="comment-top">
-            <span class="author-inline">
-              ${esc(c.author)} ${verifyIcon(c.author)}
-              ${isAuthor ? `<span class="author-badge">Автор</span>` : ''}
-              ${isFirst ? `<span class="first-badge">Первый</span>` : ''}
-              ${isPinned ? `<span class="pin-badge">Закреплено</span>` : ''}
-            </span>
+            <span class="author-inline">${esc(c.author)} ${verifyIcon(c.author)}${isAuthor ? `<span class="author-badge">Автор</span>` : ''}${isFirst ? `<span class="first-badge">Первый</span>` : ''}${isPinned ? `<span class="pin-badge">Закреплено</span>` : ''}</span>
             <span class="row-actions" style="gap:4px;">
               <small>${new Date(c.createdAt).toLocaleString('ru-RU')}</small>
               <button type="button" data-reply-open="${esc(c.id)}" style="padding:2px 6px;font-size:10px;">Ответить</button>
@@ -910,63 +1021,32 @@
           <p class="comment-text">${formatTimestamps(c.text)}</p>
           <div class="react-row">
             ${EMOJI_REACTIONS.map((em) => {
-              const users = reactions[em] || [];
-              const cnt = users.length;
-              const active = users.includes(me);
+              const users = reactions[em] || [], cnt = users.length, active = users.includes(me);
               return `<button type="button" class="react-btn ${active ? 'active' : ''}" data-react-cid="${esc(c.id)}" data-react-em="${em}">${em}${cnt ? ` ${cnt}` : ''}</button>`;
             }).join('')}
           </div>
-          ${replies.length ? `<div class="replies-box">${replies.map((r) => `
-            <div class="reply-item">
-              <div class="comment-top">
-                <span class="author-inline">${esc(r.author)} ${verifyIcon(r.author)} ${r.author === v.author ? `<span class="author-badge">Автор</span>` : ''}</span>
-                <small>${new Date(r.createdAt).toLocaleString('ru-RU')}</small>
-              </div>
-              <p class="comment-text">${formatTimestamps(r.text)}</p>
-            </div>`).join('')}</div>` : ''}
-          ${state.replyOpenFor === c.id ? `
-            <form class="reply-form" data-reply-form="${esc(c.id)}">
-              <input placeholder="Ответ (можно с таймкодом 01:24)..." required maxlength="300" />
-              <button type="submit" class="btn-primary" style="padding:4px 9px;font-size:11px;">ОК</button>
-            </form>` : ''}
+          ${replies.length ? `<div class="replies-box">${replies.map((r) => `<div class="reply-item"><div class="comment-top"><span class="author-inline">${esc(r.author)} ${verifyIcon(r.author)} ${r.author === v.author ? `<span class="author-badge">Автор</span>` : ''}</span><small>${new Date(r.createdAt).toLocaleString('ru-RU')}</small></div><p class="comment-text">${formatTimestamps(r.text)}</p></div>`).join('')}</div>` : ''}
+          ${state.replyOpenFor === c.id ? `<form class="reply-form" data-reply-form="${esc(c.id)}"><input placeholder="Ответ (можно с таймкодом 01:24)..." required maxlength="300" /><button type="submit" class="btn-primary" style="padding:4px 9px;font-size:11px;">ОК</button></form>` : ''}
         </div>`;
     }).join('');
   }
 
-  function showMiniPlayer(v) {
-    state.miniVideoId = v.id;
-    const mp = $('#mini-player'), mv = $('#miniVideo');
-    $('#miniTitle').textContent = v.title;
-    mv.src = getVideoSrc(v);
-    mp.classList.add('open');
-    mv.play().catch(() => {});
-  }
-  function hideMiniPlayer() {
-    const mp = $('#mini-player'), mv = $('#miniVideo');
-    mv.pause(); mv.removeAttribute('src'); mp.classList.remove('open'); state.miniVideoId = null;
-  }
+  function showMiniPlayer(v) { state.miniVideoId = v.id; const mp = $('#mini-player'), mv = $('#miniVideo'); $('#miniTitle').textContent = v.title; mv.src = getVideoSrc(v); mp.classList.add('open'); mv.play().catch(() => {}); }
+  function hideMiniPlayer() { const mp = $('#mini-player'), mv = $('#miniVideo'); mv.pause(); mv.removeAttribute('src'); mp.classList.remove('open'); state.miniVideoId = null; }
   $('#miniCloseBtn').onclick = hideMiniPlayer;
   $('#miniExpandBtn').onclick = () => { if (state.miniVideoId) { state.currentVideoId = state.miniVideoId; state.view = 'watch'; hideMiniPlayer(); render(); } };
-
   const getShareUrl = (id) => `${location.href.split('#')[0]}#watch=${encodeURIComponent(id)}`;
 
   function exportBackup() {
     const payload = {
-      exportedAt: new Date().toISOString(),
-      settings: loadSettings(),
-      subs: Array.from(loadSubs()),
-      watchLater: Array.from(loadWatchLater()),
-      playlists: loadPlaylists(),
-      progress: loadProgress(),
-      searchHist: loadSearchHist(),
-      searchCounts: loadSearchCounts(),
+      exportedAt: new Date().toISOString(), settings: loadSettings(), subs: Array.from(loadSubs()),
+      watchLater: Array.from(loadWatchLater()), playlists: loadPlaylists(), progress: loadProgress(),
+      searchHist: loadSearchHist(), searchCounts: loadSearchCounts(),
       videosMeta: state.videos.map(({ blob, poster, ...rest }) => rest)
     };
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
-    a.download = `omegatube-backup-${Date.now()}.json`;
-    a.click();
-    toast('Бэкап выгружен');
+    a.download = `omegatube-backup-${Date.now()}.json`; a.click(); toast('Бэкап выгружен');
   }
 
   function importBackup(file) {
@@ -981,11 +1061,16 @@
         if (d.progress && typeof d.progress === 'object') writeJson(LS_PROGRESS, d.progress);
         if (Array.isArray(d.searchHist)) saveSearchHist(d.searchHist);
         if (d.searchCounts && typeof d.searchCounts === 'object') saveSearchCounts(d.searchCounts);
-        toast('Бэкап импортирован');
-        render();
+        toast('Бэкап импортирован'); render();
       } catch { toast('Ошибка чтения JSON'); }
     };
     reader.readAsText(file);
+  }
+
+  function sourceLabel(src) {
+    if (src === 'supabase') return 'Supabase';
+    if (src === 'remote') return 'Сеть';
+    return 'Локально';
   }
 
   function render() {
@@ -1005,10 +1090,12 @@
             <label class="opt-row"><span>Кастомный курсор (ПК)</span><input type="checkbox" id="optCursor" ${s.cursorEnabled ? 'checked' : ''} /></label>
             <label class="opt-row"><span>Контекстное меню ПКМ</span><input type="checkbox" id="optCtx" ${s.contextMenuEnabled ? 'checked' : ''} /></label>
           </div>
-          <div class="armor-panel bolts settings-card"><span class="bolt-b l"></span><span class="bolt-b r"></span><h3 class="iron-font" style="margin:0;">Общий каталог и бэкап</h3>
-            <div class="field"><label for="manifestInput">URL манифеста видео (для других устройств)</label><input id="manifestInput" value="${esc(s.manifestUrl)}" placeholder="./manifest.json" /></div>
+          <div class="armor-panel bolts settings-card"><span class="bolt-b l"></span><span class="bolt-b r"></span><h3 class="iron-font" style="margin:0;">Supabase и каталог</h3>
+            <div class="field"><label for="sbUrlInput">Supabase Project URL</label><input id="sbUrlInput" value="${esc(s.supabaseUrl)}" placeholder="https://xxxx.supabase.co" /></div>
+            <div class="field"><label for="sbKeyInput">Supabase Anon Key</label><input id="sbKeyInput" type="password" value="${esc(s.supabaseAnonKey)}" placeholder="eyJ..." /></div>
+            <div class="field"><label for="manifestInput">URL манифеста (fallback)</label><input id="manifestInput" value="${esc(s.manifestUrl)}" placeholder="./manifest.json" /></div>
             <div class="row-actions">
-              <button type="button" class="btn-primary" id="btnSyncNow">Синхронизировать</button>
+              <button type="button" class="btn-primary" id="btnSyncNow">Сохранить и синхронизировать</button>
               <button type="button" id="btnExportJson">Экспорт JSON</button>
               <label class="btn" style="cursor:pointer;">Импорт JSON<input type="file" id="fileImportJson" accept="application/json" style="display:none;" /></label>
             </div>
@@ -1024,8 +1111,15 @@
       $('#optIntro').onchange = (e) => { const c = loadSettings(); c.introEnabled = e.target.checked; saveSettings(c); };
       $('#optCursor').onchange = (e) => { const c = loadSettings(); c.cursorEnabled = e.target.checked; saveSettings(c); };
       $('#optCtx').onchange = (e) => { const c = loadSettings(); c.contextMenuEnabled = e.target.checked; saveSettings(c); };
-      $('#manifestInput').onchange = (e) => { const c = loadSettings(); c.manifestUrl = e.target.value.trim(); saveSettings(c); };
-      $('#btnSyncNow').onclick = async () => { const c = loadSettings(); c.manifestUrl = $('#manifestInput').value.trim(); saveSettings(c); await reloadAllVideos(true); render(); };
+      $('#btnSyncNow').onclick = async () => {
+        const c = loadSettings();
+        c.supabaseUrl = $('#sbUrlInput').value.trim();
+        c.supabaseAnonKey = $('#sbKeyInput').value.trim();
+        c.manifestUrl = $('#manifestInput').value.trim();
+        saveSettings(c);
+        await reloadAllVideos(true);
+        render();
+      };
       $('#btnExportJson').onclick = exportBackup;
       $('#fileImportJson').onchange = (e) => { if (e.target.files[0]) importBackup(e.target.files[0]); };
       $('#setClearHist').onclick = () => { localStorage.removeItem(LS_SEARCH_HIST); toast('История очищена'); };
@@ -1036,11 +1130,7 @@
 
     if (state.view === 'playlists') {
       const pls = loadPlaylists();
-      main.innerHTML = `
-        <div class="section-head"><h1 class="section-title iron-font">Плейлисты</h1></div>
-        <div class="armor-panel bolts" style="padding:16px;"><span class="bolt-b l"></span><span class="bolt-b r"></span>
-          <div class="form-stack">${pls.length ? pls.map((p) => `<div class="opt-row"><span><strong>${esc(p.name)}</strong> (${(p.videoIds || []).length} видео)</span><span class="row-actions"><button type="button" class="btn-primary" data-pl-open="${esc(p.id)}">Открыть</button><button type="button" class="btn-danger" data-pl-del="${esc(p.id)}">Удалить</button></span></div>`).join('') : '<div class="sd-empty">Плейлистов пока нет.</div>'}</div>
-        </div>`;
+      main.innerHTML = `<div class="section-head"><h1 class="section-title iron-font">Плейлисты</h1></div><div class="armor-panel bolts" style="padding:16px;"><span class="bolt-b l"></span><span class="bolt-b r"></span><div class="form-stack">${pls.length ? pls.map((p) => `<div class="opt-row"><span><strong>${esc(p.name)}</strong> (${(p.videoIds || []).length} видео)</span><span class="row-actions"><button type="button" class="btn-primary" data-pl-open="${esc(p.id)}">Открыть</button><button type="button" class="btn-danger" data-pl-del="${esc(p.id)}">Удалить</button></span></div>`).join('') : '<div class="sd-empty">Плейлистов пока нет.</div>'}</div></div>`;
       $$('[data-pl-open]').forEach((b) => b.onclick = () => { state.activePlaylistId = b.dataset.plOpen; state.view = 'playlist'; render(); });
       $$('[data-pl-del]').forEach((b) => b.onclick = () => { savePlaylists(loadPlaylists().filter((p) => p.id !== b.dataset.plDel)); render(); });
       return;
@@ -1050,7 +1140,7 @@
       const v = state.videos.find((x) => x.id === state.currentVideoId);
       if (!v) { state.view = 'home'; render(); return; }
       hideMiniPlayer();
-      const url = getVideoSrc(v), me = getSession(), canDel = v.source === 'local' && (me === v.author || me === DEV_USER);
+      const url = getVideoSrc(v), me = getSession(), canDel = v.source === 'local' || (v.source === 'supabase' && (me === v.author || me === DEV_USER));
       const isLiked = loadLikedIds().has(v.id), isSub = loadSubs().has(v.author), isWL = loadWatchLater().has(v.id);
       const savedProg = loadProgress()[v.id]?.time || 0;
 
@@ -1061,19 +1151,13 @@
         </div>
         <div class="player-wrap"><video id="mainVideo" controls autoplay playsinline src="${esc(url)}"></video></div>
         <div class="armor-panel player-controls">
-          <div class="row-actions">
-            <span style="font-size:11px;color:var(--text-dim);font-weight:800;">СКОРОСТЬ:</span>
-            ${[0.5, 1, 1.5, 2].map((sp) => `<button type="button" class="chip ${sp === 1 ? 'active' : ''}" data-speed="${sp}">${sp}x</button>`).join('')}
-          </div>
-          <div class="row-actions">
-            <button type="button" class="chip" id="loopBtn">Повтор: выкл</button>
-            <button type="button" id="snapBtn">Сделать кадр</button>
-          </div>
+          <div class="row-actions"><span style="font-size:11px;color:var(--text-dim);font-weight:800;">СКОРОСТЬ:</span>${[0.5, 1, 1.5, 2].map((sp) => `<button type="button" class="chip ${sp === 1 ? 'active' : ''}" data-speed="${sp}">${sp}x</button>`).join('')}</div>
+          <div class="row-actions"><button type="button" class="chip" id="loopBtn">Повтор: выкл</button><button type="button" id="snapBtn">Сделать кадр</button></div>
         </div>
         <div class="armor-panel bolts player-info">
           <span class="bolt-b l"></span><span class="bolt-b r"></span>
           <h2 class="iron-font" style="margin:0;font-size:20px;">${esc(v.title)}</h2>
-          <div class="card-meta"><span class="author-inline">${esc(v.author)} ${verifyIcon(v.author)}</span><span>${v.source === 'remote' ? 'Сеть' : 'Локально'} · ${new Date(v.createdAt).toLocaleString('ru-RU')}</span></div>
+          <div class="card-meta"><span class="author-inline">${esc(v.author)} ${verifyIcon(v.author)}</span><span>${sourceLabel(v.source)} · ${new Date(v.createdAt).toLocaleString('ru-RU')}</span></div>
           ${(v.tags || []).length ? `<div class="tags-row">${v.tags.map((t) => `<span class="tag-pill">#${esc(t)}</span>`).join('')}</div>` : ''}
           ${v.desc ? `<p style="margin:0;color:var(--text-dim);white-space:pre-wrap;">${esc(v.desc)}</p>` : ''}
           <div class="row-actions">
@@ -1088,17 +1172,12 @@
         <div class="armor-panel bolts comments-box">
           <span class="bolt-b l"></span><span class="bolt-b r"></span>
           <h3 class="iron-font" style="margin:0;font-size:15px;">Комментарии (<span id="commentCountVal">${commentsCount(v)}</span>)</h3>
-          <form class="comment-form" id="commentForm">
-            <textarea id="commentInput" maxlength="400" placeholder="Комментарий (можно добавить таймкод 01:24)..." required></textarea>
-            <button type="submit" class="btn-primary">Отправить</button>
-          </form>
+          <form class="comment-form" id="commentForm"><textarea id="commentInput" maxlength="400" placeholder="Комментарий (можно добавить таймкод 01:24)..." required></textarea><button type="submit" class="btn-primary">Отправить</button></form>
           <div class="comment-list" id="commentList">${renderCommentsHtml(v)}</div>
         </div>`;
 
       const vidEl = $('#mainVideo');
-      vidEl.addEventListener('loadedmetadata', () => {
-        if (savedProg > 0 && savedProg < (vidEl.duration || Infinity) - 3) vidEl.currentTime = savedProg;
-      }, { once: true });
+      vidEl.addEventListener('loadedmetadata', () => { if (savedProg > 0 && savedProg < (vidEl.duration || Infinity) - 3) vidEl.currentTime = savedProg; }, { once: true });
       const persistProgress = () => saveVideoProgress(v.id, vidEl.currentTime, vidEl.duration);
       vidEl.addEventListener('pause', persistProgress);
       vidEl.addEventListener('timeupdate', () => { if (Math.floor(vidEl.currentTime) % 5 === 0) persistProgress(); });
@@ -1117,19 +1196,14 @@
 
       $('#backHomeBtn').onclick = () => { persistProgress(); document.removeEventListener('keydown', keyHandler); history.replaceState(null, '', location.pathname + location.search); state.view = 'home'; render(); };
       $('#miniBtn').onclick = () => { persistProgress(); document.removeEventListener('keydown', keyHandler); const curT = vidEl.currentTime; state.view = 'home'; render(); showMiniPlayer(v); $('#miniVideo').currentTime = curT; };
-
       $$('[data-speed]').forEach((b) => b.onclick = () => { vidEl.playbackRate = Number(b.dataset.speed); $$('[data-speed]').forEach((x) => x.classList.toggle('active', x === b)); });
       $('#loopBtn').onclick = () => { vidEl.loop = !vidEl.loop; $('#loopBtn').textContent = `Повтор: ${vidEl.loop ? 'вкл' : 'выкл'}`; $('#loopBtn').classList.toggle('active', vidEl.loop); };
       $('#snapBtn').onclick = () => {
-        try {
-          const c = document.createElement('canvas'); c.width = vidEl.videoWidth || 640; c.height = vidEl.videoHeight || 360;
-          c.getContext('2d').drawImage(vidEl, 0, 0, c.width, c.height);
-          const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `${v.id}_frame.png`; a.click();
-          toast('Кадр сохранён');
-        } catch { toast('Не удалось сделать кадр'); }
+        try { const c = document.createElement('canvas'); c.width = vidEl.videoWidth || 640; c.height = vidEl.videoHeight || 360; c.getContext('2d').drawImage(vidEl, 0, 0, c.width, c.height); const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `${v.id}_frame.png`; a.click(); toast('Кадр сохранён'); } catch { toast('Не удалось сделать кадр'); }
       };
 
-      async function persistVideoIfLocal() {
+      async function persistVideoChanges() {
+        if (v.source === 'supabase') await sbPatchVideoRow(v);
         if (v.source === 'local' || v.blob) await dbPutVideo({ ...v, source: 'local' });
       }
 
@@ -1138,7 +1212,7 @@
         if (set.has(v.id)) { set.delete(v.id); v.likes = Math.max(0, (v.likes || 0) - 1); btn.className = 'btn-primary'; }
         else { set.add(v.id); v.likes = (v.likes || 0) + 1; btn.className = 'btn-danger'; }
         saveLikedIds(set); btn.innerHTML = `${set.has(v.id) ? 'Убрать лайк' : 'Нравится'} (<span id="likeCountVal">${v.likes}</span>)`;
-        await persistVideoIfLocal();
+        await persistVideoChanges();
       };
       if ($('#subBtn')) $('#subBtn').onclick = () => { const s = loadSubs(); if (s.has(v.author)) s.delete(v.author); else s.add(v.author); saveSubs(s); render(); };
       $('#wlBtn').onclick = () => { const s = loadWatchLater(); if (s.has(v.id)) s.delete(v.id); else s.add(v.id); saveWatchLater(s); render(); };
@@ -1148,26 +1222,24 @@
       function bindCommentEvents() {
         $$('[data-seek]').forEach((b) => b.onclick = () => { vidEl.currentTime = Number(b.dataset.seek); vidEl.play().catch(() => {}); });
         $$('[data-reply-open]').forEach((b) => b.onclick = () => { state.replyOpenFor = state.replyOpenFor === b.dataset.replyOpen ? null : b.dataset.replyOpen; $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents(); });
-        $$('[data-pin-c]').forEach((b) => b.onclick = async () => { v.pinnedCommentId = v.pinnedCommentId === b.dataset.pinC ? null : b.dataset.pinC; await persistVideoIfLocal(); $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents(); });
-        $$('[data-del-c]').forEach((b) => b.onclick = async () => { v.comments = (v.comments || []).filter((c) => c.id !== b.dataset.delC); if (v.pinnedCommentId === b.dataset.delC) v.pinnedCommentId = null; await persistVideoIfLocal(); $('#commentCountVal').textContent = String(commentsCount(v)); $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents(); });
+        $$('[data-pin-c]').forEach((b) => b.onclick = async () => { v.pinnedCommentId = v.pinnedCommentId === b.dataset.pinC ? null : b.dataset.pinC; await persistVideoChanges(); $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents(); });
+        $$('[data-del-c]').forEach((b) => b.onclick = async () => { v.comments = (v.comments || []).filter((c) => c.id !== b.dataset.delC); if (v.pinnedCommentId === b.dataset.delC) v.pinnedCommentId = null; await persistVideoChanges(); $('#commentCountVal').textContent = String(commentsCount(v)); $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents(); });
         $$('[data-react-cid]').forEach((b) => b.onclick = async () => {
           const actor = getSession() || 'guest', cid = b.dataset.reactCid, em = b.dataset.reactEm;
           v.comments = (v.comments || []).map((c) => {
             if (c.id !== cid) return c;
-            const r = { ...(c.reactions || {}) };
-            const set = new Set(r[em] || []);
+            const r = { ...(c.reactions || {}) }, set = new Set(r[em] || []);
             if (set.has(actor)) set.delete(actor); else set.add(actor);
-            r[em] = Array.from(set);
-            return { ...c, reactions: r };
+            r[em] = Array.from(set); return { ...c, reactions: r };
           });
-          await persistVideoIfLocal(); $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents();
+          await persistVideoChanges(); $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents();
         });
         $$('[data-reply-form]').forEach((form) => form.onsubmit = async (e) => {
           e.preventDefault(); const author = getSession(); if (!author) { openAuth('login'); return; }
           const inp = form.querySelector('input'), text = inp.value.trim(); if (!text) return;
           const cid = form.dataset.replyForm;
           v.comments = (v.comments || []).map((c) => c.id !== cid ? c : { ...c, replies: [...(c.replies || []), { id: 'r_' + Date.now(), author, text, createdAt: Date.now() }] });
-          state.replyOpenFor = null; await persistVideoIfLocal(); $('#commentCountVal').textContent = String(commentsCount(v)); $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents();
+          state.replyOpenFor = null; await persistVideoChanges(); $('#commentCountVal').textContent = String(commentsCount(v)); $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents();
         });
       }
       bindCommentEvents();
@@ -1177,12 +1249,15 @@
         const text = $('#commentInput').value.trim(); if (!text) return;
         v.comments = Array.isArray(v.comments) ? v.comments : [];
         v.comments.unshift({ id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), author, text, reactions: {}, replies: [], createdAt: Date.now() });
-        await persistVideoIfLocal(); $('#commentInput').value = ''; $('#commentCountVal').textContent = String(commentsCount(v)); $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents();
+        await persistVideoChanges(); $('#commentInput').value = ''; $('#commentCountVal').textContent = String(commentsCount(v)); $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents();
         pushNotif(`Новый комментарий к «${v.title}»`);
       };
 
       if (canDel) $('#delVideoBtn').onclick = async () => {
-        document.removeEventListener('keydown', keyHandler); await dbDeleteVideo(v.id); state.videos = state.videos.filter((x) => x.id !== v.id);
+        document.removeEventListener('keydown', keyHandler);
+        if (v.source === 'supabase') await sbDeleteVideoRow(v.id);
+        if (v.source === 'local') await dbDeleteVideo(v.id);
+        state.videos = state.videos.filter((x) => x.id !== v.id);
         history.replaceState(null, '', location.pathname + location.search); pushNotif(`Удалено видео «${v.title}»`); state.view = 'home'; render();
       };
       return;
@@ -1191,14 +1266,40 @@
     if (state.view === 'upload') {
       const user = getSession();
       if (!user) { main.innerHTML = `<div class="section-head"><h1 class="section-title iron-font">Загрузка видео</h1></div><div class="empty-state">Войдите в аккаунт.<br /><br /><button class="btn-primary" type="button" id="needLoginBtn">Войти</button></div>`; $('#needLoginBtn').onclick = () => openAuth('login'); return; }
-      main.innerHTML = `<div class="section-head"><h1 class="section-title iron-font">Загрузка видео</h1></div><div class="armor-panel bolts" style="padding:18px;"><span class="bolt-b l"></span><span class="bolt-b r"></span><form class="form-stack" id="uploadForm"><div class="field"><label for="vidTitle">Название</label><input id="vidTitle" required maxlength="100" /></div><div class="field"><label for="vidTags">Теги (через запятую)</label><input id="vidTags" placeholder="код, обзор, музыка" maxlength="120" /></div><div class="field"><label for="vidDesc">Описание</label><textarea id="vidDesc" maxlength="500"></textarea></div><div class="field"><label for="vidFile">Видеофайл (локально в браузере)</label><input id="vidFile" type="file" accept="video/*" required /></div><div class="row-actions"><button class="btn-primary" type="submit">Опубликовать</button><button type="button" id="cancelUploadBtn">Отмена</button></div></form></div>`;
+      const cfg = getSupabaseConfig();
+      main.innerHTML = `<div class="section-head"><h1 class="section-title iron-font">Загрузка видео</h1></div><div class="armor-panel bolts" style="padding:18px;"><span class="bolt-b l"></span><span class="bolt-b r"></span><form class="form-stack" id="uploadForm"><div class="field"><label for="vidTitle">Название</label><input id="vidTitle" required maxlength="100" /></div><div class="field"><label for="vidTags">Теги (через запятую)</label><input id="vidTags" placeholder="код, обзор, музыка" maxlength="120" /></div><div class="field"><label for="vidDesc">Описание</label><textarea id="vidDesc" maxlength="500"></textarea></div><div class="field"><label for="vidFile">Видеофайл (${cfg.enabled ? 'Supabase Storage' : 'локально в браузере'})</label><input id="vidFile" type="file" accept="video/*" required /></div><div class="row-actions"><button class="btn-primary" type="submit">Опубликовать</button><button type="button" id="cancelUploadBtn">Отмена</button></div></form></div>`;
       $('#cancelUploadBtn').onclick = () => { state.view = 'home'; render(); };
       $('#uploadForm').onsubmit = async (e) => {
         e.preventDefault(); const file = $('#vidFile').files[0]; if (!file) return;
         const poster = await generatePosterFromBlob(file);
         const tags = $('#vidTags').value.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 6);
-        const video = { id: 'vid_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), title: $('#vidTitle').value.trim(), desc: $('#vidDesc').value.trim(), tags, poster, author: user, blob: file, source: 'local', likes: 0, comments: [], pinnedCommentId: null, createdAt: Date.now() };
-        await dbPutVideo(video); state.videos.unshift(video); pushNotif(`Опубликовано «${video.title}»`); toast('Видео сохранено локально'); state.view = 'home'; render();
+        const id = 'vid_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        const base = { id, title: $('#vidTitle').value.trim(), desc: $('#vidDesc').value.trim(), tags, poster, author: user, likes: 0, comments: [], pinnedCommentId: null, createdAt: Date.now() };
+        if (cfg.enabled) {
+          try {
+            toast('Загрузка в Supabase...');
+            const ext = (file.name.split('.').pop() || 'mp4').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'mp4';
+            const videoUrl = await sbUploadFile(file, `${user}/${id}.${ext}`);
+            let posterUrl = '';
+            if (poster) {
+              const pBlob = await (await fetch(poster)).blob();
+              posterUrl = await sbUploadFile(pBlob, `${user}/${id}.jpg`);
+            }
+            const cloudVideo = { ...base, url: videoUrl, poster: posterUrl, source: 'supabase' };
+            await sbInsertVideoRow(cloudVideo);
+            state.videos.unshift(cloudVideo);
+            pushNotif(`Опубликовано в Supabase: «${cloudVideo.title}»`);
+            toast('Видео опубликовано в облаке');
+            state.view = 'home'; render();
+            return;
+          } catch {
+            toast('Ошибка Supabase, сохраняю локально');
+          }
+        }
+        const localVideo = { ...base, blob: file, source: 'local' };
+        await dbPutVideo(localVideo); state.videos.unshift(localVideo);
+        pushNotif(`Опубликовано локально: «${localVideo.title}»`);
+        toast('Видео сохранено локально'); state.view = 'home'; render();
       };
       return;
     }
@@ -1243,7 +1344,7 @@
         return `
           <article class="video-card bolts" data-vid="${esc(v.id)}">
             <div class="thumb" data-open="${esc(v.id)}">
-              <span class="thumb-src">${v.source === 'remote' ? 'Сеть' : 'Локально'}</span>
+              <span class="thumb-src">${sourceLabel(v.source)}</span>
               ${v.poster ? `<img src="${esc(v.poster)}" alt="${esc(v.title)}" />` : (src ? `<video muted preload="metadata" src="${esc(src)}"></video>` : `<div class="thumb-fallback iron-font">${IRON_ICON_SVG('omega-iron-icon xl')}<span>OMEGATUBE</span></div>`)}
               <span class="thumb-tag">MP4</span>
               ${pct > 0 ? `<div class="thumb-progress"><i style="width:${pct}%"></i></div>` : ''}
@@ -1259,7 +1360,7 @@
               </div>
             </div>
           </article>`;
-      }).join('')}</div>` : `<div class="empty-state">Видео не найдены. На этом устройстве локальных роликов нет, а общий manifest.json ещё не заполнен или недоступен.</div>`}`;
+      }).join('')}</div>` : `<div class="empty-state">Видео не найдены. Укажите Supabase URL и Anon Key в Настройках или загрузите ролик.</div>`}`;
 
     if ($('#refreshFeedBtn')) $('#refreshFeedBtn').onclick = async () => { await reloadAllVideos(true); render(); };
     $$('[data-filter]').forEach((b) => b.onclick = () => { state.filter = b.dataset.filter; render(); });
