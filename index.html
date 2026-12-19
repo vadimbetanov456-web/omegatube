@@ -29,6 +29,46 @@
     --bottom-h: 58px;
   }
 
+  html[data-theme="aero"] {
+    --bg-0: #cde9f7;
+    --bg-1: rgba(255, 255, 255, 0.72);
+    --bg-2: rgba(235, 249, 255, 0.85);
+    --bg-3: rgba(204, 238, 252, 0.9);
+    --iron-1: #9be2ff;
+    --iron-2: #58b8e8;
+    --iron-3: #2b88c4;
+    --iron-4: #195d8f;
+    --line-0: #1b6594;
+    --line-1: rgba(255, 255, 255, 0.85);
+    --line-2: #3da5d9;
+    --text: #0b2942;
+    --text-dim: #2b5876;
+    --accent: #1898d8;
+    --accent-hi: #64d8ff;
+    --accent-lo: #0f689c;
+    --danger: #d64550;
+  }
+
+  html[data-theme="console"] {
+    --bg-0: #050805;
+    --bg-1: #0c130d;
+    --bg-2: #121c13;
+    --bg-3: #18261a;
+    --iron-1: #3b7a44;
+    --iron-2: #224d29;
+    --iron-3: #122916;
+    --iron-4: #08130a;
+    --line-0: #030503;
+    --line-1: #2a5731;
+    --line-2: #68e07a;
+    --text: #e8ffe9;
+    --text-dim: #8dc294;
+    --accent: #24b445;
+    --accent-hi: #68e07a;
+    --accent-lo: #115c22;
+    --danger: #e05252;
+  }
+
   * {
     box-sizing: border-box;
     border-radius: 0 !important;
@@ -52,6 +92,12 @@
     line-height: 1.4;
   }
 
+  html[data-theme="aero"] body {
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.9), transparent 45%),
+      linear-gradient(180deg, #7cd2f5 0%, #c8f0d8 60%, #e7fbff 100%);
+  }
+
   @media (hover: hover) and (pointer: fine) {
     html.cursor-on, html.cursor-on body, html.cursor-on * { cursor: none !important; }
   }
@@ -64,23 +110,28 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    filter: drop-shadow(0 2px 0 #07090d) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.85));
+    filter: drop-shadow(0 2px 0 #07090d) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.65));
+  }
+
+  html[data-theme="aero"] .iron-font {
+    background: linear-gradient(180deg, #ffffff 0%, #9be9ff 50%, #0d5c91 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.9)) drop-shadow(0 2px 5px rgba(15, 80, 130, 0.35));
   }
 
   .armor-bar {
     background:
       repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 2px, transparent 2px, transparent 5px),
       linear-gradient(180deg, var(--iron-1) 0%, var(--iron-2) 22%, var(--iron-3) 78%, var(--iron-4) 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -2px 0 rgba(0, 0, 0, 0.85), 0 4px 14px rgba(0, 0, 0, 0.72);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -2px 0 rgba(0, 0, 0, 0.75), 0 4px 14px rgba(0, 0, 0, 0.55);
   }
 
   .armor-panel {
     position: relative;
-    background:
-      repeating-linear-gradient(135deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 7px),
-      linear-gradient(180deg, #242933 0%, #14181f 100%);
+    background: var(--bg-2);
     border: 1px solid var(--line-1);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.82), 0 8px 22px rgba(0, 0, 0, 0.62);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.65), 0 8px 22px rgba(0, 0, 0, 0.45);
   }
 
   .bolts { position: relative; }
@@ -115,45 +166,45 @@
 
   button, .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px;
-    background: linear-gradient(180deg, #475061 0%, #272c36 52%, #171a21 100%);
+    background: linear-gradient(180deg, var(--iron-1) 0%, var(--iron-3) 62%, var(--iron-4) 100%);
     color: var(--text); border: 1px solid var(--line-2);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(0,0,0,0.75), 0 2px 4px rgba(0,0,0,0.55);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(0,0,0,0.7), 0 2px 4px rgba(0,0,0,0.45);
     font-size: 12px; font-weight: 700; letter-spacing: 0.03em; white-space: nowrap; transition: border-color 0.12s, background 0.12s;
   }
-  button:hover:not(:disabled), .btn:hover { background: linear-gradient(180deg, #596478 0%, #323946 52%, #1e232c 100%); border-color: #9ba7bd; }
-  button:active:not(:disabled) { background: linear-gradient(180deg, #14171d 0%, #282e39 100%); box-shadow: inset 0 2px 6px rgba(0,0,0,0.85); }
+  button:hover:not(:disabled), .btn:hover { border-color: var(--accent-hi); }
+  button:active:not(:disabled) { box-shadow: inset 0 2px 6px rgba(0,0,0,0.8); }
   button:disabled { opacity: 0.45; }
-  .btn-primary { background: linear-gradient(180deg, #5c87ff 0%, #2e59e6 55%, #1c399e 100%); border-color: #96b3ff; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
+  .btn-primary { background: linear-gradient(180deg, var(--accent-hi) 0%, var(--accent) 55%, var(--accent-lo) 100%); border-color: var(--accent-hi); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
   .btn-danger { background: linear-gradient(180deg, #e05252 0%, #b33030 55%, #7c1f1f 100%); border-color: #f08686; color: #fff; }
   .btn-icon { width: 36px; height: 36px; padding: 0; }
 
   input, textarea, select {
-    width: 100%; padding: 8px 10px; background: #090b0e; color: var(--text);
-    border: 1px solid var(--line-1); box-shadow: inset 0 2px 6px rgba(0,0,0,0.85); font-size: 13px; outline: none;
+    width: 100%; padding: 8px 10px; background: var(--bg-1); color: var(--text);
+    border: 1px solid var(--line-1); box-shadow: inset 0 2px 6px rgba(0,0,0,0.45); font-size: 13px; outline: none;
   }
-  input:focus, textarea:focus, select:focus { border-color: var(--accent-hi); box-shadow: inset 0 2px 6px rgba(0,0,0,0.85), 0 0 0 1px rgba(53,102,255,0.55); }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent-hi); }
   textarea { resize: vertical; min-height: 70px; }
   svg.ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; flex-shrink: 0; }
 
   .header { position: fixed; top: 0; left: 0; right: 0; height: var(--header-h); z-index: 500; border-bottom: 1px solid var(--line-0); display: grid; grid-template-columns: auto minmax(100px, 520px) auto; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px; }
-  .logo-btn { padding: 4px 10px 4px 5px; background: linear-gradient(180deg, #1a1e26 0%, #0b0d10 100%); border: 1px solid var(--line-2); font-weight: 900; font-size: 16px; }
+  .logo-btn { padding: 4px 10px 4px 5px; background: var(--bg-1); border: 1px solid var(--line-2); font-weight: 900; font-size: 16px; }
 
   .search-wrap { position: relative; width: 100%; min-width: 0; }
   .search-box { display: flex; width: 100%; min-width: 0; }
   .search-box input { height: 36px; border-right: none; }
   .search-box button { height: 36px; padding: 0 13px; }
-  .search-dropdown { display: none; position: absolute; top: 100%; left: 0; right: 0; background: linear-gradient(180deg, #1b2029 0%, #101318 100%); border: 1px solid var(--line-2); border-top: none; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.9); z-index: 650; max-height: 62vh; overflow-y: auto; }
+  .search-dropdown { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg-2); border: 1px solid var(--line-2); border-top: none; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85); z-index: 650; max-height: 62vh; overflow-y: auto; }
   .search-dropdown.open { display: block; }
   .sd-section { padding: 8px 10px 6px; border-bottom: 1px solid var(--line-1); }
   .sd-section:last-child { border-bottom: none; }
   .sd-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 6px; }
   .sd-clear { background: transparent; border: 1px solid var(--line-1); box-shadow: none; padding: 2px 6px; font-size: 10px; color: var(--text-dim); }
   .sd-list { display: flex; flex-direction: column; gap: 3px; }
-  .sd-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #0d1015; border: 1px solid #262c38; }
-  .sd-item:hover { border-color: var(--accent-hi); background: #1a2233; }
+  .sd-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: var(--bg-1); border: 1px solid var(--line-1); }
+  .sd-item:hover { border-color: var(--accent-hi); background: var(--bg-3); }
   .sd-query { flex: 1; justify-content: flex-start; background: transparent; border: none; box-shadow: none; padding: 7px 9px; font-size: 12px; font-weight: 600; text-align: left; overflow: hidden; text-overflow: ellipsis; }
   .sd-meta { font-size: 10px; color: var(--accent-hi); padding-right: 8px; font-weight: 800; white-space: nowrap; }
-  .sd-del { background: transparent; border: none; border-left: 1px solid #262c38; box-shadow: none; padding: 7px 9px; color: var(--text-dim); font-size: 12px; }
+  .sd-del { background: transparent; border: none; border-left: 1px solid var(--line-1); box-shadow: none; padding: 7px 9px; color: var(--text-dim); font-size: 12px; }
   .sd-empty { font-size: 12px; color: var(--text-dim); padding: 4px 2px 6px; }
 
   .header-right { display: flex; align-items: center; gap: 8px; }
@@ -162,19 +213,18 @@
   .notif-badge.show { display: flex; }
 
   .shell { display: flex; padding-top: var(--header-h); min-height: 100vh; }
-  .sidebar { position: fixed; top: var(--header-h); left: 0; bottom: 0; width: var(--sidebar-w); background: linear-gradient(180deg, #1b2029 0%, #0e1116 100%); border-right: 1px solid var(--line-1); box-shadow: inset -2px 0 0 rgba(0,0,0,0.75); padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; z-index: 400; }
+  .sidebar { position: fixed; top: var(--header-h); left: 0; bottom: 0; width: var(--sidebar-w); background: var(--bg-1); border-right: 1px solid var(--line-1); padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; z-index: 400; }
   .nav-btn { width: 100%; justify-content: flex-start; padding: 9px 12px; background: transparent; border: 1px solid transparent; box-shadow: none; color: var(--text-dim); font-weight: 700; }
-  .nav-btn:hover { background: #222732; border-color: var(--line-1); color: var(--text); }
-  .nav-btn.active { background: linear-gradient(90deg, #273763 0%, #171d29 100%); border-color: var(--accent-hi); box-shadow: inset 3px 0 0 var(--accent-hi); color: #fff; }
+  .nav-btn:hover { background: var(--bg-3); border-color: var(--line-1); color: var(--text); }
+  .nav-btn.active { background: var(--bg-3); border-color: var(--accent-hi); box-shadow: inset 3px 0 0 var(--accent-hi); color: var(--text); }
   .sidebar-sep { height: 1px; background: var(--line-1); margin: 6px 0; }
   .sidebar-label { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); padding: 2px 8px; }
-  .sidebar-meta { margin-top: auto; padding: 10px 11px; background: #0a0c0f; border: 1px solid var(--line-1); font-size: 11px; color: var(--text-dim); line-height: 1.5; display: flex; align-items: center; gap: 10px; }
+  .sidebar-meta { margin-top: auto; padding: 10px 11px; background: var(--bg-2); border: 1px solid var(--line-1); font-size: 11px; color: var(--text-dim); line-height: 1.5; display: flex; align-items: center; gap: 10px; }
   .main { flex: 1; margin-left: var(--sidebar-w); padding: 18px 20px; min-width: 0; width: 100%; }
 
-  .bottom-nav { display: none; position: fixed; left: 0; right: 0; bottom: 0; height: var(--bottom-h); background: linear-gradient(180deg, #363e4d 0%, #12151b 100%); border-top: 1px solid var(--line-2); box-shadow: 0 -4px 16px rgba(0,0,0,0.75); z-index: 500; grid-template-columns: repeat(4, 1fr); }
+  .bottom-nav { display: none; position: fixed; left: 0; right: 0; bottom: 0; height: var(--bottom-h); background: var(--bg-1); border-top: 1px solid var(--line-2); z-index: 500; grid-template-columns: repeat(4, 1fr); }
   .bottom-nav button { background: transparent; border: none; border-right: 1px solid var(--line-1); box-shadow: none; flex-direction: column; gap: 2px; font-size: 10px; padding: 4px 2px; color: var(--text-dim); }
-  .bottom-nav button:last-child { border-right: none; }
-  .bottom-nav button.active { background: #212c4a; color: #fff; box-shadow: inset 0 2px 0 var(--accent-hi); }
+  .bottom-nav button.active { background: var(--bg-3); color: var(--text); box-shadow: inset 0 2px 0 var(--accent-hi); }
 
   html.ui-mobile { --header-h: 52px; }
   html.ui-mobile .header { grid-template-columns: auto 1fr auto; gap: 6px; padding: 0 8px; }
@@ -212,16 +262,19 @@
   .section-title { margin: 0; font-size: 20px; font-weight: 900; }
   .toolbar-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
   .filter-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-  .chip { padding: 5px 10px; font-size: 12px; background: #1c2029; border: 1px solid var(--line-1); box-shadow: none; color: var(--text-dim); }
-  .chip.active { background: linear-gradient(180deg, #3c6aff, #1d399e); border-color: var(--accent-hi); color: #fff; }
+  .chip { padding: 5px 10px; font-size: 12px; background: var(--bg-2); border: 1px solid var(--line-1); box-shadow: none; color: var(--text-dim); }
+  .chip.active { background: linear-gradient(180deg, var(--accent-hi), var(--accent-lo)); border-color: var(--accent-hi); color: #fff; }
 
   .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
-  .video-card { background: linear-gradient(180deg, #222833 0%, #13161d 100%); border: 1px solid var(--line-1); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 6px 18px rgba(0,0,0,0.62); display: flex; flex-direction: column; min-width: 0; }
+  .video-card { background: var(--bg-2); border: 1px solid var(--line-1); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 6px 18px rgba(0,0,0,0.45); display: flex; flex-direction: column; min-width: 0; }
   .video-card:hover { border-color: var(--line-2); }
   .thumb { position: relative; width: 100%; aspect-ratio: 16/9; background: #060709; border-bottom: 1px solid var(--line-1); overflow: hidden; }
   .thumb img, .thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
   .thumb-fallback { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 14px; }
-  .thumb-tag { position: absolute; right: 6px; bottom: 6px; padding: 2px 6px; background: rgba(6,7,9,0.92); border: 1px solid var(--line-2); font-size: 10px; font-weight: 800; }
+  .thumb-tag { position: absolute; right: 6px; bottom: 6px; padding: 2px 6px; background: rgba(6,7,9,0.92); border: 1px solid var(--line-2); font-size: 10px; font-weight: 800; color: #eef2f8; }
+  .thumb-src { position: absolute; left: 6px; top: 6px; padding: 2px 6px; background: rgba(6,7,9,0.86); border: 1px solid var(--line-1); font-size: 9px; font-weight: 800; color: var(--accent-hi); text-transform: uppercase; }
+  .thumb-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,0.2); }
+  .thumb-progress > i { display: block; height: 100%; background: var(--accent-hi); }
   .card-body { padding: 11px 12px 12px; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
   .card-title { margin: 0; font-size: 14px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .card-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-dim); }
@@ -230,10 +283,10 @@
   .verify-badge svg { width: 9px; height: 9px; stroke: #fff; stroke-width: 2.8; }
   .author-badge { display: inline-flex; align-items: center; padding: 1px 6px; background: linear-gradient(180deg, #3f6dff 0%, #1d399e 100%); border: 1px solid #9bb5ff; color: #fff; font-size: 9px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; flex-shrink: 0; }
   .first-badge { display: inline-flex; align-items: center; padding: 1px 6px; background: linear-gradient(180deg, #4b5568 0%, #1d222b 100%); border: 1px solid var(--line-2); color: #e6edf7; font-size: 9px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; flex-shrink: 0; }
-  .pin-badge { display: inline-flex; align-items: center; padding: 1px 6px; background: #2a3140; border: 1px solid var(--line-2); color: var(--text); font-size: 9px; font-weight: 800; text-transform: uppercase; }
+  .pin-badge { display: inline-flex; align-items: center; padding: 1px 6px; background: var(--bg-3); border: 1px solid var(--line-2); color: var(--text); font-size: 9px; font-weight: 800; text-transform: uppercase; }
   .tags-row { display: flex; gap: 4px; flex-wrap: wrap; }
-  .tag-pill { padding: 2px 6px; background: #0b0e13; border: 1px solid var(--line-1); font-size: 10px; color: var(--text-dim); }
-  .tag-pill:hover { border-color: var(--accent-hi); color: #fff; }
+  .tag-pill { padding: 2px 6px; background: var(--bg-1); border: 1px solid var(--line-1); font-size: 10px; color: var(--text-dim); }
+  .tag-pill:hover { border-color: var(--accent-hi); color: var(--text); }
   .card-actions { display: flex; gap: 6px; margin-top: 3px; flex-wrap: wrap; }
   .card-actions button { flex: 1; padding: 6px 8px; font-size: 11px; }
 
@@ -246,20 +299,23 @@
   .comment-form { display: flex; gap: 8px; align-items: flex-start; }
   .comment-form textarea { min-height: 54px; flex: 1; }
   .comment-list { display: flex; flex-direction: column; gap: 8px; }
-  .comment-item { padding: 10px 12px; background: #0a0c0f; border: 1px solid var(--line-1); display: flex; flex-direction: column; gap: 5px; }
+  .comment-item { padding: 10px 12px; background: var(--bg-1); border: 1px solid var(--line-1); display: flex; flex-direction: column; gap: 6px; }
   .comment-item.is-author { border-color: var(--accent-hi); box-shadow: inset 3px 0 0 var(--accent-hi); }
-  .comment-item.is-pinned { border-color: #9bb5ff; background: #101521; }
+  .comment-item.is-pinned { border-color: var(--accent-hi); background: var(--bg-3); }
   .comment-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-dim); flex-wrap: wrap; }
   .comment-text { margin: 0; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+  .react-row { display: flex; gap: 5px; flex-wrap: wrap; }
+  .react-btn { padding: 2px 7px; font-size: 12px; background: var(--bg-2); border: 1px solid var(--line-1); box-shadow: none; }
+  .react-btn.active { border-color: var(--accent-hi); background: var(--bg-3); }
   .ts-link { background: transparent; border: 1px solid var(--accent-hi); box-shadow: none; padding: 1px 5px; font-size: 11px; color: var(--accent-hi); }
   .replies-box { margin-left: 16px; padding-left: 10px; border-left: 2px solid var(--line-2); display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
-  .reply-item { padding: 7px 10px; background: #0d1016; border: 1px solid #232a36; font-size: 12px; }
+  .reply-item { padding: 7px 10px; background: var(--bg-2); border: 1px solid var(--line-1); font-size: 12px; }
   .reply-form { display: flex; gap: 6px; margin-top: 6px; }
   .reply-form input { padding: 6px 8px; font-size: 12px; }
 
   #mini-player {
     display: none; position: fixed; right: 16px; bottom: 16px; width: min(320px, calc(100vw - 32px));
-    background: #0d1015; border: 1px solid var(--line-2); box-shadow: 0 14px 34px rgba(0,0,0,0.92); z-index: 700;
+    background: var(--bg-1); border: 1px solid var(--line-2); box-shadow: 0 14px 34px rgba(0,0,0,0.85); z-index: 700;
   }
   #mini-player.open { display: block; }
   .mini-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; font-size: 11px; font-weight: 800; }
@@ -268,7 +324,7 @@
 
   .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
   .settings-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  .opt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; background: #0a0c0f; border: 1px solid var(--line-1); font-size: 13px; }
+  .opt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; background: var(--bg-1); border: 1px solid var(--line-1); font-size: 13px; }
   .opt-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent-hi); }
 
   .empty-state { background: var(--bg-1); border: 1px dashed var(--line-2); padding: 40px 16px; text-align: center; color: var(--text-dim); }
@@ -288,13 +344,13 @@
   .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line-0); font-weight: 800; }
   .modal-body { padding: 16px; }
 
-  #ctx-menu { display: none; position: fixed; min-width: 205px; background: #191e27; border: 1px solid var(--line-2); box-shadow: 0 12px 28px rgba(0,0,0,0.88); z-index: 950; }
+  #ctx-menu { display: none; position: fixed; min-width: 205px; background: var(--bg-2); border: 1px solid var(--line-2); box-shadow: 0 12px 28px rgba(0,0,0,0.88); z-index: 950; }
   #ctx-menu.open { display: block; }
   #ctx-menu button { width: 100%; justify-content: flex-start; background: transparent; border: none; box-shadow: none; border-bottom: 1px solid var(--line-1); padding: 9px 12px; font-size: 12px; }
   #ctx-menu button:last-child { border-bottom: none; }
-  #ctx-menu button:hover { background: var(--accent-lo); }
+  #ctx-menu button:hover { background: var(--accent-lo); color: #fff; }
 
-  #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 9px 16px; background: #1a1f29; border: 1px solid var(--accent-hi); color: #fff; font-size: 12px; font-weight: 700; z-index: 960; display: none; max-width: calc(100vw - 24px); text-align: center; }
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 9px 16px; background: var(--bg-2); border: 1px solid var(--accent-hi); color: var(--text); font-size: 12px; font-weight: 700; z-index: 960; display: none; max-width: calc(100vw - 24px); text-align: center; }
   #toast.show { display: block; }
 </style>
 </head>
@@ -368,7 +424,7 @@
         <circle cx="9" cy="55" r="2.5" fill="#c8d2e3"/><circle cx="55" cy="55" r="2.5" fill="#c8d2e3"/>
         <rect x="14" y="14" width="36" height="36" fill="none" stroke="url(#omSideRing)" stroke-width="7"/><rect x="25" y="25" width="14" height="14" fill="#2c59e8"/>
       </svg>
-      <div><strong class="iron-font" style="font-size:13px;">OMEGATUBE</strong><br />Хранилище: IndexedDB</div>
+      <div><strong class="iron-font" style="font-size:13px;">OMEGATUBE</strong><br /><span id="storageBadge">IndexedDB</span></div>
     </div>
   </aside>
   <main class="main" id="mainView"></main>
@@ -438,11 +494,13 @@
   const LS_SUBS = 'omegatube_subs_v1';
   const LS_WATCH_LATER = 'omegatube_watchlater_v1';
   const LS_PLAYLISTS = 'omegatube_playlists_v1';
+  const LS_PROGRESS = 'omegatube_progress_v1';
   const LS_SEARCH_HIST = 'omegatube_search_hist_v1';
   const LS_SEARCH_COUNTS = 'omegatube_search_counts_v1';
   const DB_NAME = 'omegatube_db_v3';
   const DB_STORE = 'videos';
   const DEV_USER = 'omagatpocobrom';
+  const EMOJI_REACTIONS = ['👍', '🔥', '😂', '❤️'];
 
   const IRON_ICON_SVG = (cls = 'omega-iron-icon xl') => `
     <svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true">
@@ -453,13 +511,16 @@
       <rect x="14" y="14" width="36" height="36" fill="none" stroke="url(#omFbRing)" stroke-width="7"/><rect x="25" y="25" width="14" height="14" fill="#2c59e8"/>
     </svg>`;
 
-  const DEFAULT_SETTINGS = { uiMode: 'auto', introEnabled: true, cursorEnabled: true, contextMenuEnabled: true };
+  const DEFAULT_SETTINGS = {
+    uiMode: 'auto', theme: 'iron', introEnabled: true, cursorEnabled: true,
+    contextMenuEnabled: true, manifestUrl: './manifest.json'
+  };
   const SEED_POPULAR = [{ q: 'OmegaTube', c: 12 }, { q: 'обзор', c: 9 }, { q: 'геймплей', c: 7 }, { q: 'музыка', c: 5 }];
 
   let state = {
     view: 'home', filter: 'all', sort: 'new', tag: '', activePlaylistId: null,
     search: '', currentVideoId: null, videos: [], authMode: 'login',
-    miniVideoId: null, replyOpenFor: null
+    miniVideoId: null, replyOpenFor: null, remoteSyncOk: false
   };
 
   const $ = (s) => document.querySelector(s);
@@ -479,6 +540,7 @@
   function saveSettings(s) { writeJson(LS_SETTINGS, s); applySettings(); }
   function applySettings() {
     const s = loadSettings();
+    document.documentElement.dataset.theme = s.theme || 'iron';
     document.documentElement.classList.toggle('ui-mobile', s.uiMode === 'mobile');
     document.documentElement.classList.toggle('ui-desktop', s.uiMode === 'desktop');
     document.documentElement.classList.toggle('cursor-on', Boolean(s.cursorEnabled));
@@ -492,6 +554,13 @@
   const saveWatchLater = (set) => writeJson(LS_WATCH_LATER, Array.from(set));
   const loadPlaylists = () => readJson(LS_PLAYLISTS, []);
   const savePlaylists = (list) => { writeJson(LS_PLAYLISTS, list); renderSidebarPlaylists(); };
+  const loadProgress = () => readJson(LS_PROGRESS, {});
+  function saveVideoProgress(videoId, time, duration) {
+    if (!videoId || !Number.isFinite(time) || time < 1) return;
+    const p = loadProgress();
+    p[videoId] = { time: Math.floor(time), duration: Number.isFinite(duration) ? Math.floor(duration) : 0 };
+    writeJson(LS_PROGRESS, p);
+  }
 
   function updateSubsCount() { const el = $('#subsCountNav'); if (el) el.textContent = String(loadSubs().size); }
   function renderSidebarPlaylists() {
@@ -501,6 +570,14 @@
       ? pls.map((p) => `<button class="nav-btn ${state.view === 'playlist' && state.activePlaylistId === p.id ? 'active' : ''}" data-pl-open="${esc(p.id)}" type="button">${esc(p.name)} (${(p.videoIds || []).length})</button>`).join('')
       : `<div style="padding:4px 8px;font-size:11px;color:var(--text-dim);">Нет плейлистов</div>`;
     box.querySelectorAll('[data-pl-open]').forEach((b) => b.onclick = () => { state.activePlaylistId = b.dataset.plOpen; state.view = 'playlist'; render(); });
+  }
+
+  async function updateStorageBadge() {
+    const el = $('#storageBadge'); if (!el || !navigator.storage?.estimate) return;
+    try {
+      const { usage = 0 } = await navigator.storage.estimate();
+      el.textContent = `IndexedDB: ${(usage / (1024 * 1024)).toFixed(1)} МБ`;
+    } catch {}
   }
 
   async function hashPass(password) {
@@ -569,7 +646,7 @@
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const req = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).getAll();
-      req.onsuccess = () => resolve((req.result || []).sort((a, b) => b.createdAt - a.createdAt)); req.onerror = () => reject(req.error);
+      req.onsuccess = () => resolve((req.result || []).map((v) => ({ ...v, source: 'local' }))); req.onerror = () => reject(req.error);
     });
   }
   async function dbPutVideo(video) {
@@ -587,11 +664,55 @@
     });
   }
 
+  async function fetchRemoteManifest() {
+    const url = (loadSettings().manifestUrl || '').trim();
+    if (!url) { state.remoteSyncOk = false; return []; }
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) { state.remoteSyncOk = false; return []; }
+      const data = await res.json();
+      const arr = Array.isArray(data) ? data : (Array.isArray(data?.videos) ? data.videos : []);
+      state.remoteSyncOk = true;
+      return arr
+        .filter((x) => x && x.id && x.url)
+        .map((x) => ({
+          id: String(x.id),
+          title: String(x.title || 'Без названия'),
+          desc: String(x.desc || ''),
+          tags: Array.isArray(x.tags) ? x.tags : [],
+          poster: String(x.poster || ''),
+          url: String(x.url),
+          author: String(x.author || DEV_USER),
+          likes: Number(x.likes || 0),
+          comments: Array.isArray(x.comments) ? x.comments : [],
+          pinnedCommentId: x.pinnedCommentId || null,
+          createdAt: Number(x.createdAt || Date.now()),
+          source: 'remote'
+        }));
+    } catch {
+      state.remoteSyncOk = false;
+      return [];
+    }
+  }
+
+  async function reloadAllVideos(notify = false) {
+    let localList = [];
+    try { localList = await dbGetAllVideos(); } catch { localList = []; }
+    const remoteList = await fetchRemoteManifest();
+    const map = new Map();
+    for (const rv of remoteList) map.set(rv.id, rv);
+    for (const lv of localList) map.set(lv.id, { ...(map.get(lv.id) || {}), ...lv, source: 'local' });
+    state.videos = Array.from(map.values()).sort((a, b) => b.createdAt - a.createdAt);
+    if (notify) toast(state.remoteSyncOk ? `Синхронизировано (${remoteList.length} из сети)` : 'Показаны только локальные видео');
+  }
+
   const blobUrls = new Map();
-  function getBlobUrl(v) {
-    if (!v.blob) return '';
-    if (!blobUrls.has(v.id)) blobUrls.set(v.id, URL.createObjectURL(v.blob));
-    return blobUrls.get(v.id);
+  function getVideoSrc(v) {
+    if (v.blob) {
+      if (!blobUrls.has(v.id)) blobUrls.set(v.id, URL.createObjectURL(v.blob));
+      return blobUrls.get(v.id);
+    }
+    return v.url || '';
   }
 
   function generatePosterFromBlob(blob) {
@@ -690,8 +811,7 @@
   function closeAuth() { $('#authModal').classList.remove('open'); $('#authForm').reset(); }
 
   function openPlaylistModal(videoId) {
-    const pls = loadPlaylists();
-    const body = $('#plModalBody');
+    const pls = loadPlaylists(), body = $('#plModalBody');
     body.innerHTML = `
       <form id="newPlForm" class="row-actions" style="margin-bottom:12px;">
         <input id="newPlName" placeholder="Новый плейлист..." required maxlength="50" style="flex:1;" />
@@ -704,10 +824,8 @@
         }).join('') : '<div class="sd-empty">Плейлистов пока нет.</div>'}
       </div>`;
     $('#newPlForm').onsubmit = (e) => {
-      e.preventDefault();
-      const name = $('#newPlName').value.trim(); if (!name) return;
-      const next = loadPlaylists();
-      next.push({ id: 'pl_' + Date.now(), name, videoIds: [videoId] });
+      e.preventDefault(); const name = $('#newPlName').value.trim(); if (!name) return;
+      const next = loadPlaylists(); next.push({ id: 'pl_' + Date.now(), name, videoIds: [videoId] });
       savePlaylists(next); toast('Плейлист создан'); openPlaylistModal(videoId);
     };
     body.querySelectorAll('[data-pl-toggle]').forEach((btn) => btn.onclick = () => {
@@ -760,24 +878,18 @@
     const raw = Array.isArray(v.comments) ? v.comments : [];
     if (!raw.length) return '<div class="sd-empty">Комментариев пока нет. Напишите первый.</div>';
 
-    const firstCommentId = raw.reduce(
-      (oldest, cur) => (!oldest || cur.createdAt < oldest.createdAt ? cur : oldest),
-      null
-    )?.id;
-
-    const comments = [...raw].sort(
-      (a, b) => (b.id === v.pinnedCommentId ? 1 : 0) - (a.id === v.pinnedCommentId ? 1 : 0) || b.createdAt - a.createdAt
-    );
-
-    const me = getSession();
-    const isVideoOwner = me && me === v.author;
+    const firstCommentId = raw.reduce((oldest, cur) => (!oldest || cur.createdAt < oldest.createdAt ? cur : oldest), null)?.id;
+    const comments = [...raw].sort((a, b) => (b.id === v.pinnedCommentId ? 1 : 0) - (a.id === v.pinnedCommentId ? 1 : 0) || b.createdAt - a.createdAt);
+    const me = getSession() || 'guest';
+    const isVideoOwner = getSession() && getSession() === v.author;
 
     return comments.map((c) => {
       const isAuthor = c.author === v.author;
       const isFirst = c.id === firstCommentId;
       const isPinned = v.pinnedCommentId === c.id;
-      const canDel = me && (me === c.author || me === DEV_USER);
+      const canDel = getSession() && (getSession() === c.author || getSession() === DEV_USER);
       const replies = Array.isArray(c.replies) ? c.replies : [];
+      const reactions = c.reactions || {};
 
       return `
         <div class="comment-item ${isAuthor ? 'is-author' : ''} ${isPinned ? 'is-pinned' : ''}">
@@ -785,7 +897,7 @@
             <span class="author-inline">
               ${esc(c.author)} ${verifyIcon(c.author)}
               ${isAuthor ? `<span class="author-badge">Автор</span>` : ''}
-              ${isFirst ? `<span class="first-badge" title="Самый первый комментарий под видео">Первый</span>` : ''}
+              ${isFirst ? `<span class="first-badge">Первый</span>` : ''}
               ${isPinned ? `<span class="pin-badge">Закреплено</span>` : ''}
             </span>
             <span class="row-actions" style="gap:4px;">
@@ -796,6 +908,14 @@
             </span>
           </div>
           <p class="comment-text">${formatTimestamps(c.text)}</p>
+          <div class="react-row">
+            ${EMOJI_REACTIONS.map((em) => {
+              const users = reactions[em] || [];
+              const cnt = users.length;
+              const active = users.includes(me);
+              return `<button type="button" class="react-btn ${active ? 'active' : ''}" data-react-cid="${esc(c.id)}" data-react-em="${em}">${em}${cnt ? ` ${cnt}` : ''}</button>`;
+            }).join('')}
+          </div>
           ${replies.length ? `<div class="replies-box">${replies.map((r) => `
             <div class="reply-item">
               <div class="comment-top">
@@ -817,7 +937,7 @@
     state.miniVideoId = v.id;
     const mp = $('#mini-player'), mv = $('#miniVideo');
     $('#miniTitle').textContent = v.title;
-    mv.src = getBlobUrl(v);
+    mv.src = getVideoSrc(v);
     mp.classList.add('open');
     mv.play().catch(() => {});
   }
@@ -830,8 +950,47 @@
 
   const getShareUrl = (id) => `${location.href.split('#')[0]}#watch=${encodeURIComponent(id)}`;
 
+  function exportBackup() {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      settings: loadSettings(),
+      subs: Array.from(loadSubs()),
+      watchLater: Array.from(loadWatchLater()),
+      playlists: loadPlaylists(),
+      progress: loadProgress(),
+      searchHist: loadSearchHist(),
+      searchCounts: loadSearchCounts(),
+      videosMeta: state.videos.map(({ blob, poster, ...rest }) => rest)
+    };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+    a.download = `omegatube-backup-${Date.now()}.json`;
+    a.click();
+    toast('Бэкап выгружен');
+  }
+
+  function importBackup(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const d = JSON.parse(String(reader.result || '{}'));
+        if (d.settings) saveSettings({ ...DEFAULT_SETTINGS, ...d.settings });
+        if (Array.isArray(d.subs)) saveSubs(new Set(d.subs));
+        if (Array.isArray(d.watchLater)) saveWatchLater(new Set(d.watchLater));
+        if (Array.isArray(d.playlists)) savePlaylists(d.playlists);
+        if (d.progress && typeof d.progress === 'object') writeJson(LS_PROGRESS, d.progress);
+        if (Array.isArray(d.searchHist)) saveSearchHist(d.searchHist);
+        if (d.searchCounts && typeof d.searchCounts === 'object') saveSearchCounts(d.searchCounts);
+        toast('Бэкап импортирован');
+        render();
+      } catch { toast('Ошибка чтения JSON'); }
+    };
+    reader.readAsText(file);
+  }
+
   function render() {
     setActiveNav(state.view);
+    updateStorageBadge();
     const main = $('#mainView');
 
     if (state.view === 'settings') {
@@ -839,13 +998,20 @@
       main.innerHTML = `
         <div class="section-head"><h1 class="section-title iron-font">Настройки</h1></div>
         <div class="settings-grid">
-          <div class="armor-panel bolts settings-card"><span class="bolt-b l"></span><span class="bolt-b r"></span><h3 class="iron-font" style="margin:0;">Интерфейс</h3>
+          <div class="armor-panel bolts settings-card"><span class="bolt-b l"></span><span class="bolt-b r"></span><h3 class="iron-font" style="margin:0;">Интерфейс и тема</h3>
+            <div class="field"><label for="themeSelect">Тема оформления</label><select id="themeSelect"><option value="iron" ${s.theme === 'iron' ? 'selected' : ''}>Тёмная сталь</option><option value="aero" ${s.theme === 'aero' ? 'selected' : ''}>Frutiger Aero</option><option value="console" ${s.theme === 'console' ? 'selected' : ''}>Консоль</option></select></div>
             <div class="field"><label for="uiModeSelect">Режим отображения</label><select id="uiModeSelect"><option value="auto" ${s.uiMode === 'auto' ? 'selected' : ''}>Авто</option><option value="desktop" ${s.uiMode === 'desktop' ? 'selected' : ''}>ПК</option><option value="mobile" ${s.uiMode === 'mobile' ? 'selected' : ''}>Телефон</option></select></div>
             <label class="opt-row"><span>Заставка при запуске</span><input type="checkbox" id="optIntro" ${s.introEnabled ? 'checked' : ''} /></label>
             <label class="opt-row"><span>Кастомный курсор (ПК)</span><input type="checkbox" id="optCursor" ${s.cursorEnabled ? 'checked' : ''} /></label>
             <label class="opt-row"><span>Контекстное меню ПКМ</span><input type="checkbox" id="optCtx" ${s.contextMenuEnabled ? 'checked' : ''} /></label>
           </div>
-          <div class="armor-panel bolts settings-card"><span class="bolt-b l"></span><span class="bolt-b r"></span><h3 class="iron-font" style="margin:0;">Данные</h3>
+          <div class="armor-panel bolts settings-card"><span class="bolt-b l"></span><span class="bolt-b r"></span><h3 class="iron-font" style="margin:0;">Общий каталог и бэкап</h3>
+            <div class="field"><label for="manifestInput">URL манифеста видео (для других устройств)</label><input id="manifestInput" value="${esc(s.manifestUrl)}" placeholder="./manifest.json" /></div>
+            <div class="row-actions">
+              <button type="button" class="btn-primary" id="btnSyncNow">Синхронизировать</button>
+              <button type="button" id="btnExportJson">Экспорт JSON</button>
+              <label class="btn" style="cursor:pointer;">Импорт JSON<input type="file" id="fileImportJson" accept="application/json" style="display:none;" /></label>
+            </div>
             <div class="row-actions">
               <button type="button" id="setClearHist">Очистить историю поиска</button>
               <button type="button" id="setClearTop">Сбросить популярное</button>
@@ -853,10 +1019,15 @@
             </div>
           </div>
         </div>`;
+      $('#themeSelect').onchange = (e) => { const c = loadSettings(); c.theme = e.target.value; saveSettings(c); };
       $('#uiModeSelect').onchange = (e) => { const c = loadSettings(); c.uiMode = e.target.value; saveSettings(c); toast('Интерфейс обновлён'); };
       $('#optIntro').onchange = (e) => { const c = loadSettings(); c.introEnabled = e.target.checked; saveSettings(c); };
       $('#optCursor').onchange = (e) => { const c = loadSettings(); c.cursorEnabled = e.target.checked; saveSettings(c); };
       $('#optCtx').onchange = (e) => { const c = loadSettings(); c.contextMenuEnabled = e.target.checked; saveSettings(c); };
+      $('#manifestInput').onchange = (e) => { const c = loadSettings(); c.manifestUrl = e.target.value.trim(); saveSettings(c); };
+      $('#btnSyncNow').onclick = async () => { const c = loadSettings(); c.manifestUrl = $('#manifestInput').value.trim(); saveSettings(c); await reloadAllVideos(true); render(); };
+      $('#btnExportJson').onclick = exportBackup;
+      $('#fileImportJson').onchange = (e) => { if (e.target.files[0]) importBackup(e.target.files[0]); };
       $('#setClearHist').onclick = () => { localStorage.removeItem(LS_SEARCH_HIST); toast('История очищена'); };
       $('#setClearTop').onclick = () => { localStorage.removeItem(LS_SEARCH_COUNTS); toast('Популярное сброшено'); };
       $('#setClearNotifs').onclick = () => { localStorage.removeItem(LS_NOTIFS); renderNotifs(); toast('Уведомления очищены'); };
@@ -867,16 +1038,8 @@
       const pls = loadPlaylists();
       main.innerHTML = `
         <div class="section-head"><h1 class="section-title iron-font">Плейлисты</h1></div>
-        <div class="armor-panel bolts" style="padding:16px;">
-          <span class="bolt-b l"></span><span class="bolt-b r"></span>
-          <div class="form-stack">${pls.length ? pls.map((p) => `
-            <div class="opt-row">
-              <span><strong>${esc(p.name)}</strong> (${(p.videoIds || []).length} видео)</span>
-              <span class="row-actions">
-                <button type="button" class="btn-primary" data-pl-open="${esc(p.id)}">Открыть</button>
-                <button type="button" class="btn-danger" data-pl-del="${esc(p.id)}">Удалить</button>
-              </span>
-            </div>`).join('') : '<div class="sd-empty">Плейлистов пока нет. Добавляйте видео из карточек.</div>'}</div>
+        <div class="armor-panel bolts" style="padding:16px;"><span class="bolt-b l"></span><span class="bolt-b r"></span>
+          <div class="form-stack">${pls.length ? pls.map((p) => `<div class="opt-row"><span><strong>${esc(p.name)}</strong> (${(p.videoIds || []).length} видео)</span><span class="row-actions"><button type="button" class="btn-primary" data-pl-open="${esc(p.id)}">Открыть</button><button type="button" class="btn-danger" data-pl-del="${esc(p.id)}">Удалить</button></span></div>`).join('') : '<div class="sd-empty">Плейлистов пока нет.</div>'}</div>
         </div>`;
       $$('[data-pl-open]').forEach((b) => b.onclick = () => { state.activePlaylistId = b.dataset.plOpen; state.view = 'playlist'; render(); });
       $$('[data-pl-del]').forEach((b) => b.onclick = () => { savePlaylists(loadPlaylists().filter((p) => p.id !== b.dataset.plDel)); render(); });
@@ -887,11 +1050,9 @@
       const v = state.videos.find((x) => x.id === state.currentVideoId);
       if (!v) { state.view = 'home'; render(); return; }
       hideMiniPlayer();
-      const url = getBlobUrl(v), me = getSession();
-      const canDel = me === v.author || me === DEV_USER;
-      const isLiked = loadLikedIds().has(v.id);
-      const isSub = loadSubs().has(v.author);
-      const isWL = loadWatchLater().has(v.id);
+      const url = getVideoSrc(v), me = getSession(), canDel = v.source === 'local' && (me === v.author || me === DEV_USER);
+      const isLiked = loadLikedIds().has(v.id), isSub = loadSubs().has(v.author), isWL = loadWatchLater().has(v.id);
+      const savedProg = loadProgress()[v.id]?.time || 0;
 
       main.innerHTML = `
         <div class="section-head">
@@ -912,10 +1073,7 @@
         <div class="armor-panel bolts player-info">
           <span class="bolt-b l"></span><span class="bolt-b r"></span>
           <h2 class="iron-font" style="margin:0;font-size:20px;">${esc(v.title)}</h2>
-          <div class="card-meta">
-            <span class="author-inline">${esc(v.author)} ${verifyIcon(v.author)}</span>
-            <span>${new Date(v.createdAt).toLocaleString('ru-RU')}</span>
-          </div>
+          <div class="card-meta"><span class="author-inline">${esc(v.author)} ${verifyIcon(v.author)}</span><span>${v.source === 'remote' ? 'Сеть' : 'Локально'} · ${new Date(v.createdAt).toLocaleString('ru-RU')}</span></div>
           ${(v.tags || []).length ? `<div class="tags-row">${v.tags.map((t) => `<span class="tag-pill">#${esc(t)}</span>`).join('')}</div>` : ''}
           ${v.desc ? `<p style="margin:0;color:var(--text-dim);white-space:pre-wrap;">${esc(v.desc)}</p>` : ''}
           <div class="row-actions">
@@ -938,13 +1096,29 @@
         </div>`;
 
       const vidEl = $('#mainVideo');
-      $('#backHomeBtn').onclick = () => { history.replaceState(null, '', location.pathname + location.search); state.view = 'home'; render(); };
-      $('#miniBtn').onclick = () => { const curT = vidEl.currentTime; state.view = 'home'; render(); showMiniPlayer(v); $('#miniVideo').currentTime = curT; };
+      vidEl.addEventListener('loadedmetadata', () => {
+        if (savedProg > 0 && savedProg < (vidEl.duration || Infinity) - 3) vidEl.currentTime = savedProg;
+      }, { once: true });
+      const persistProgress = () => saveVideoProgress(v.id, vidEl.currentTime, vidEl.duration);
+      vidEl.addEventListener('pause', persistProgress);
+      vidEl.addEventListener('timeupdate', () => { if (Math.floor(vidEl.currentTime) % 5 === 0) persistProgress(); });
 
-      $$('[data-speed]').forEach((b) => b.onclick = () => {
-        vidEl.playbackRate = Number(b.dataset.speed);
-        $$('[data-speed]').forEach((x) => x.classList.toggle('active', x === b));
-      });
+      const keyHandler = (e) => {
+        if (state.view !== 'watch' || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+        const k = e.key.toLowerCase();
+        if (k === ' ' || k === 'k') { e.preventDefault(); vidEl.paused ? vidEl.play().catch(() => {}) : vidEl.pause(); }
+        else if (k === 'j') vidEl.currentTime = Math.max(0, vidEl.currentTime - 10);
+        else if (k === 'l') vidEl.currentTime = Math.min(vidEl.duration || 0, vidEl.currentTime + 10);
+        else if (k === 'm') vidEl.muted = !vidEl.muted;
+        else if (k === 'f') vidEl.requestFullscreen?.().catch(() => {});
+        else if (/^[0-9]$/.test(k) && vidEl.duration) vidEl.currentTime = (Number(k) / 10) * vidEl.duration;
+      };
+      document.addEventListener('keydown', keyHandler);
+
+      $('#backHomeBtn').onclick = () => { persistProgress(); document.removeEventListener('keydown', keyHandler); history.replaceState(null, '', location.pathname + location.search); state.view = 'home'; render(); };
+      $('#miniBtn').onclick = () => { persistProgress(); document.removeEventListener('keydown', keyHandler); const curT = vidEl.currentTime; state.view = 'home'; render(); showMiniPlayer(v); $('#miniVideo').currentTime = curT; };
+
+      $$('[data-speed]').forEach((b) => b.onclick = () => { vidEl.playbackRate = Number(b.dataset.speed); $$('[data-speed]').forEach((x) => x.classList.toggle('active', x === b)); });
       $('#loopBtn').onclick = () => { vidEl.loop = !vidEl.loop; $('#loopBtn').textContent = `Повтор: ${vidEl.loop ? 'вкл' : 'выкл'}`; $('#loopBtn').classList.toggle('active', vidEl.loop); };
       $('#snapBtn').onclick = () => {
         try {
@@ -955,73 +1129,61 @@
         } catch { toast('Не удалось сделать кадр'); }
       };
 
+      async function persistVideoIfLocal() {
+        if (v.source === 'local' || v.blob) await dbPutVideo({ ...v, source: 'local' });
+      }
+
       $('#likeVideoBtn').onclick = async () => {
         const set = loadLikedIds(), btn = $('#likeVideoBtn');
         if (set.has(v.id)) { set.delete(v.id); v.likes = Math.max(0, (v.likes || 0) - 1); btn.className = 'btn-primary'; }
         else { set.add(v.id); v.likes = (v.likes || 0) + 1; btn.className = 'btn-danger'; }
         saveLikedIds(set); btn.innerHTML = `${set.has(v.id) ? 'Убрать лайк' : 'Нравится'} (<span id="likeCountVal">${v.likes}</span>)`;
-        await dbPutVideo(v);
+        await persistVideoIfLocal();
       };
-
-      if ($('#subBtn')) $('#subBtn').onclick = () => {
-        const set = loadSubs();
-        if (set.has(v.author)) { set.delete(v.author); toast('Подписка отменена'); } else { set.add(v.author); toast(`Вы подписались на ${v.author}`); }
-        saveSubs(set); render();
-      };
-      $('#wlBtn').onclick = () => {
-        const set = loadWatchLater();
-        if (set.has(v.id)) { set.delete(v.id); toast('Убрано из «Смотреть позже»'); } else { set.add(v.id); toast('Добавлено в «Смотреть позже»'); }
-        saveWatchLater(set); render();
-      };
+      if ($('#subBtn')) $('#subBtn').onclick = () => { const s = loadSubs(); if (s.has(v.author)) s.delete(v.author); else s.add(v.author); saveSubs(s); render(); };
+      $('#wlBtn').onclick = () => { const s = loadWatchLater(); if (s.has(v.id)) s.delete(v.id); else s.add(v.id); saveWatchLater(s); render(); };
       $('#plBtn').onclick = () => openPlaylistModal(v.id);
-      $('#shareVideoBtn').onclick = async () => {
-        const u = getShareUrl(v.id);
-        if (navigator.share) { try { await navigator.share({ title: v.title, url: u }); return; } catch {} }
-        navigator.clipboard?.writeText(u).then(() => toast('Ссылка скопирована'));
-      };
+      $('#shareVideoBtn').onclick = async () => { const u = getShareUrl(v.id); if (navigator.share) { try { await navigator.share({ title: v.title, url: u }); return; } catch {} } navigator.clipboard?.writeText(u).then(() => toast('Ссылка скопирована')); };
 
       function bindCommentEvents() {
         $$('[data-seek]').forEach((b) => b.onclick = () => { vidEl.currentTime = Number(b.dataset.seek); vidEl.play().catch(() => {}); });
         $$('[data-reply-open]').forEach((b) => b.onclick = () => { state.replyOpenFor = state.replyOpenFor === b.dataset.replyOpen ? null : b.dataset.replyOpen; $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents(); });
-        $$('[data-pin-c]').forEach((b) => b.onclick = async () => {
-          v.pinnedCommentId = v.pinnedCommentId === b.dataset.pinC ? null : b.dataset.pinC;
-          await dbPutVideo(v); $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents();
-        });
-        $$('[data-del-c]').forEach((b) => b.onclick = async () => {
-          v.comments = (v.comments || []).filter((c) => c.id !== b.dataset.delC);
-          if (v.pinnedCommentId === b.dataset.delC) v.pinnedCommentId = null;
-          await dbPutVideo(v); $('#commentCountVal').textContent = String(commentsCount(v));
-          $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents();
+        $$('[data-pin-c]').forEach((b) => b.onclick = async () => { v.pinnedCommentId = v.pinnedCommentId === b.dataset.pinC ? null : b.dataset.pinC; await persistVideoIfLocal(); $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents(); });
+        $$('[data-del-c]').forEach((b) => b.onclick = async () => { v.comments = (v.comments || []).filter((c) => c.id !== b.dataset.delC); if (v.pinnedCommentId === b.dataset.delC) v.pinnedCommentId = null; await persistVideoIfLocal(); $('#commentCountVal').textContent = String(commentsCount(v)); $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents(); });
+        $$('[data-react-cid]').forEach((b) => b.onclick = async () => {
+          const actor = getSession() || 'guest', cid = b.dataset.reactCid, em = b.dataset.reactEm;
+          v.comments = (v.comments || []).map((c) => {
+            if (c.id !== cid) return c;
+            const r = { ...(c.reactions || {}) };
+            const set = new Set(r[em] || []);
+            if (set.has(actor)) set.delete(actor); else set.add(actor);
+            r[em] = Array.from(set);
+            return { ...c, reactions: r };
+          });
+          await persistVideoIfLocal(); $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents();
         });
         $$('[data-reply-form]').forEach((form) => form.onsubmit = async (e) => {
-          e.preventDefault();
-          const author = getSession(); if (!author) { openAuth('login'); return; }
+          e.preventDefault(); const author = getSession(); if (!author) { openAuth('login'); return; }
           const inp = form.querySelector('input'), text = inp.value.trim(); if (!text) return;
           const cid = form.dataset.replyForm;
           v.comments = (v.comments || []).map((c) => c.id !== cid ? c : { ...c, replies: [...(c.replies || []), { id: 'r_' + Date.now(), author, text, createdAt: Date.now() }] });
-          state.replyOpenFor = null; await dbPutVideo(v);
-          $('#commentCountVal').textContent = String(commentsCount(v));
-          $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents();
+          state.replyOpenFor = null; await persistVideoIfLocal(); $('#commentCountVal').textContent = String(commentsCount(v)); $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents();
         });
       }
       bindCommentEvents();
 
       $('#commentForm').onsubmit = async (e) => {
-        e.preventDefault();
-        const author = getSession(); if (!author) { openAuth('login'); return; }
+        e.preventDefault(); const author = getSession(); if (!author) { openAuth('login'); return; }
         const text = $('#commentInput').value.trim(); if (!text) return;
         v.comments = Array.isArray(v.comments) ? v.comments : [];
-        v.comments.unshift({ id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), author, text, replies: [], createdAt: Date.now() });
-        await dbPutVideo(v); $('#commentInput').value = '';
-        $('#commentCountVal').textContent = String(commentsCount(v));
-        $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents();
+        v.comments.unshift({ id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), author, text, reactions: {}, replies: [], createdAt: Date.now() });
+        await persistVideoIfLocal(); $('#commentInput').value = ''; $('#commentCountVal').textContent = String(commentsCount(v)); $('#commentList').innerHTML = renderCommentsHtml(v); bindCommentEvents();
         pushNotif(`Новый комментарий к «${v.title}»`);
       };
 
       if (canDel) $('#delVideoBtn').onclick = async () => {
-        await dbDeleteVideo(v.id); state.videos = state.videos.filter((x) => x.id !== v.id);
-        history.replaceState(null, '', location.pathname + location.search);
-        pushNotif(`Удалено видео «${v.title}»`); state.view = 'home'; render();
+        document.removeEventListener('keydown', keyHandler); await dbDeleteVideo(v.id); state.videos = state.videos.filter((x) => x.id !== v.id);
+        history.replaceState(null, '', location.pathname + location.search); pushNotif(`Удалено видео «${v.title}»`); state.view = 'home'; render();
       };
       return;
     }
@@ -1029,14 +1191,14 @@
     if (state.view === 'upload') {
       const user = getSession();
       if (!user) { main.innerHTML = `<div class="section-head"><h1 class="section-title iron-font">Загрузка видео</h1></div><div class="empty-state">Войдите в аккаунт.<br /><br /><button class="btn-primary" type="button" id="needLoginBtn">Войти</button></div>`; $('#needLoginBtn').onclick = () => openAuth('login'); return; }
-      main.innerHTML = `<div class="section-head"><h1 class="section-title iron-font">Загрузка видео</h1></div><div class="armor-panel bolts" style="padding:18px;"><span class="bolt-b l"></span><span class="bolt-b r"></span><form class="form-stack" id="uploadForm"><div class="field"><label for="vidTitle">Название</label><input id="vidTitle" required maxlength="100" /></div><div class="field"><label for="vidTags">Теги (через запятую)</label><input id="vidTags" placeholder="код, обзор, музыка" maxlength="120" /></div><div class="field"><label for="vidDesc">Описание</label><textarea id="vidDesc" maxlength="500"></textarea></div><div class="field"><label for="vidFile">Видеофайл</label><input id="vidFile" type="file" accept="video/*" required /></div><div class="row-actions"><button class="btn-primary" type="submit">Опубликовать</button><button type="button" id="cancelUploadBtn">Отмена</button></div></form></div>`;
+      main.innerHTML = `<div class="section-head"><h1 class="section-title iron-font">Загрузка видео</h1></div><div class="armor-panel bolts" style="padding:18px;"><span class="bolt-b l"></span><span class="bolt-b r"></span><form class="form-stack" id="uploadForm"><div class="field"><label for="vidTitle">Название</label><input id="vidTitle" required maxlength="100" /></div><div class="field"><label for="vidTags">Теги (через запятую)</label><input id="vidTags" placeholder="код, обзор, музыка" maxlength="120" /></div><div class="field"><label for="vidDesc">Описание</label><textarea id="vidDesc" maxlength="500"></textarea></div><div class="field"><label for="vidFile">Видеофайл (локально в браузере)</label><input id="vidFile" type="file" accept="video/*" required /></div><div class="row-actions"><button class="btn-primary" type="submit">Опубликовать</button><button type="button" id="cancelUploadBtn">Отмена</button></div></form></div>`;
       $('#cancelUploadBtn').onclick = () => { state.view = 'home'; render(); };
       $('#uploadForm').onsubmit = async (e) => {
         e.preventDefault(); const file = $('#vidFile').files[0]; if (!file) return;
         const poster = await generatePosterFromBlob(file);
         const tags = $('#vidTags').value.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 6);
-        const video = { id: 'vid_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), title: $('#vidTitle').value.trim(), desc: $('#vidDesc').value.trim(), tags, poster, author: user, blob: file, likes: 0, comments: [], pinnedCommentId: null, createdAt: Date.now() };
-        await dbPutVideo(video); state.videos.unshift(video); pushNotif(`Опубликовано «${video.title}»`); toast('Видео загружено'); state.view = 'home'; render();
+        const video = { id: 'vid_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), title: $('#vidTitle').value.trim(), desc: $('#vidDesc').value.trim(), tags, poster, author: user, blob: file, source: 'local', likes: 0, comments: [], pinnedCommentId: null, createdAt: Date.now() };
+        await dbPutVideo(video); state.videos.unshift(video); pushNotif(`Опубликовано «${video.title}»`); toast('Видео сохранено локально'); state.view = 'home'; render();
       };
       return;
     }
@@ -1058,13 +1220,13 @@
     }
 
     const titles = { home: 'Лента видео', subs: 'Подписки', watchlater: 'Смотреть позже', my: 'Мои видео', playlist: loadPlaylists().find((p) => p.id === state.activePlaylistId)?.name || 'Плейлист' };
-    const list = filteredVideos();
-    const wl = loadWatchLater();
+    const list = filteredVideos(), wl = loadWatchLater(), progMap = loadProgress();
 
     main.innerHTML = `
       <div class="section-head">
         <h1 class="section-title iron-font">${esc(titles[state.view] || 'Лента видео')}</h1>
         <div class="filter-row">
+          <button type="button" class="chip" id="refreshFeedBtn">Обновить</button>
           <button type="button" class="chip ${state.filter === 'all' ? 'active' : ''}" data-filter="all">Все</button>
           <button type="button" class="chip ${state.filter === 'verified' ? 'active' : ''}" data-filter="verified">С галочкой</button>
           <select id="sortSelect" style="width:auto;padding:4px 8px;font-size:12px;">
@@ -1076,27 +1238,30 @@
       </div>
       ${state.tag ? `<div class="toolbar-row"><span class="tag-pill">Тег: #${esc(state.tag)}</span><button type="button" class="chip" id="clearTagBtn">Сбросить</button></div>` : ''}
       ${list.length ? `<div class="video-grid">${list.map((v) => {
-        const url = getBlobUrl(v);
-        const inWL = wl.has(v.id);
+        const src = getVideoSrc(v), inWL = wl.has(v.id), pr = progMap[v.id];
+        const pct = pr && pr.duration ? Math.min(100, Math.round((pr.time / pr.duration) * 100)) : 0;
         return `
           <article class="video-card bolts" data-vid="${esc(v.id)}">
             <div class="thumb" data-open="${esc(v.id)}">
-              ${v.poster ? `<img src="${esc(v.poster)}" alt="${esc(v.title)}" />` : (url ? `<video muted preload="metadata" src="${esc(url)}"></video>` : `<div class="thumb-fallback iron-font">${IRON_ICON_SVG('omega-iron-icon xl')}<span>OMEGATUBE</span></div>`)}
+              <span class="thumb-src">${v.source === 'remote' ? 'Сеть' : 'Локально'}</span>
+              ${v.poster ? `<img src="${esc(v.poster)}" alt="${esc(v.title)}" />` : (src ? `<video muted preload="metadata" src="${esc(src)}"></video>` : `<div class="thumb-fallback iron-font">${IRON_ICON_SVG('omega-iron-icon xl')}<span>OMEGATUBE</span></div>`)}
               <span class="thumb-tag">MP4</span>
+              ${pct > 0 ? `<div class="thumb-progress"><i style="width:${pct}%"></i></div>` : ''}
             </div>
             <div class="card-body">
               <h3 class="card-title" title="${esc(v.title)}">${esc(v.title)}</h3>
               <div class="card-meta"><span class="author-inline">${esc(v.author)} ${verifyIcon(v.author)}</span><span>Лайки: ${v.likes || 0} · Ком: ${commentsCount(v)}</span></div>
               ${(v.tags || []).length ? `<div class="tags-row">${v.tags.map((t) => `<button type="button" class="tag-pill" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>` : ''}
               <div class="card-actions">
-                <button type="button" class="btn-primary" data-open="${esc(v.id)}">Смотреть</button>
+                <button type="button" class="btn-primary" data-open="${esc(v.id)}">${pct > 0 ? `Продолжить (${pct}%)` : 'Смотреть'}</button>
                 <button type="button" data-wl="${esc(v.id)}">${inWL ? 'Сохранено' : 'Позже'}</button>
                 <button type="button" data-pl="${esc(v.id)}">Плейлист</button>
               </div>
             </div>
           </article>`;
-      }).join('')}</div>` : `<div class="empty-state">Видео не найдены.</div>`}`;
+      }).join('')}</div>` : `<div class="empty-state">Видео не найдены. На этом устройстве локальных роликов нет, а общий manifest.json ещё не заполнен или недоступен.</div>`}`;
 
+    if ($('#refreshFeedBtn')) $('#refreshFeedBtn').onclick = async () => { await reloadAllVideos(true); render(); };
     $$('[data-filter]').forEach((b) => b.onclick = () => { state.filter = b.dataset.filter; render(); });
     if ($('#sortSelect')) $('#sortSelect').onchange = (e) => { state.sort = e.target.value; render(); };
     if ($('#clearTagBtn')) $('#clearTagBtn').onclick = () => { state.tag = ''; render(); };
@@ -1155,8 +1320,8 @@
   });
 
   async function init() {
-    applySettings(); updateAccountUI(); updateSubsCount(); renderSidebarPlaylists(); renderNotifs(); initCursor();
-    try { state.videos = await dbGetAllVideos(); } catch { state.videos = []; }
+    applySettings(); updateAccountUI(); updateSubsCount(); renderSidebarPlaylists(); renderNotifs(); initCursor(); updateStorageBadge();
+    await reloadAllVideos(false);
     const hashMatch = location.hash.match(/^#watch=(.+)$/);
     if (hashMatch) {
       const id = decodeURIComponent(hashMatch[1]);
