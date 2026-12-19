@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>OmegaTube</title>
+<link rel="manifest" href="./manifest.json" />
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234b5568'/%3E%3Cstop offset='0.5' stop-color='%231d222b'/%3E%3Cstop offset='1' stop-color='%230b0d11'/%3E%3C/linearGradient%3E%3ClinearGradient id='ring' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='0.45' stop-color='%237d89a0'/%3E%3Cstop offset='1' stop-color='%23232936'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' fill='url(%23bg)' stroke='%23060709' stroke-width='4'/%3E%3Ccircle cx='9' cy='9' r='2.5' fill='%23c8d2e3'/%3E%3Ccircle cx='55' cy='9' r='2.5' fill='%23c8d2e3'/%3E%3Ccircle cx='9' cy='55' r='2.5' fill='%23c8d2e3'/%3E%3Ccircle cx='55' cy='55' r='2.5' fill='%23c8d2e3'/%3E%3Crect x='14' y='14' width='36' height='36' fill='none' stroke='url(%23ring)' stroke-width='7'/%3E%3Crect x='25' y='25' width='14' height='14' fill='%232c59e8'/%3E%3C/svg%3E" />
 <style>
   :root {
@@ -486,9 +487,7 @@
 (() => {
   'use strict';
 
-const DEFAULT_SUPABASE_URL = 'https://qulndltpdmuoqdvdalbp.supabase.co/rest/v1/';
-const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_tAAN3gZcZN0NsqjGzpTcHA_KpT8uJJ6';
-const SUPABASE_BUCKET = 'videos';
+  const DEFAULT_FIREBASE_DB_URL = 'https://omegatube-f7732-default-rtdb.firebaseio.com';
 
   const LS_USERS = 'omegatube_users_v3';
   const LS_SESSION = 'omegatube_session_v3';
@@ -518,14 +517,14 @@ const SUPABASE_BUCKET = 'videos';
   const DEFAULT_SETTINGS = {
     uiMode: 'auto', theme: 'iron', introEnabled: true, cursorEnabled: true,
     contextMenuEnabled: true, manifestUrl: './manifest.json',
-    supabaseUrl: DEFAULT_SUPABASE_URL, supabaseAnonKey: DEFAULT_SUPABASE_ANON_KEY
+    firebaseDbUrl: DEFAULT_FIREBASE_DB_URL
   };
   const SEED_POPULAR = [{ q: 'OmegaTube', c: 12 }, { q: 'обзор', c: 9 }, { q: 'геймплей', c: 7 }, { q: 'музыка', c: 5 }];
 
   let state = {
     view: 'home', filter: 'all', sort: 'new', tag: '', activePlaylistId: null,
     search: '', currentVideoId: null, videos: [], authMode: 'login',
-    miniVideoId: null, replyOpenFor: null, remoteSyncOk: false, supabaseSyncOk: false
+    miniVideoId: null, replyOpenFor: null, remoteSyncOk: false, firebaseSyncOk: false
   };
 
   const $ = (s) => document.querySelector(s);
@@ -543,11 +542,11 @@ const SUPABASE_BUCKET = 'videos';
 
   function loadSettings() {
     const saved = readJson(LS_SETTINGS, {});
+    const rawFb = (saved.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL).trim().replace(/\/+$/, '');
     return {
       ...DEFAULT_SETTINGS,
       ...saved,
-      supabaseUrl: (DEFAULT_SUPABASE_URL || saved.supabaseUrl || '').trim(),
-      supabaseAnonKey: (DEFAULT_SUPABASE_ANON_KEY || saved.supabaseAnonKey || '').trim()
+      firebaseDbUrl: rawFb || DEFAULT_FIREBASE_DB_URL
     };
   }
   function saveSettings(s) { writeJson(LS_SETTINGS, s); applySettings(); }
@@ -559,96 +558,56 @@ const SUPABASE_BUCKET = 'videos';
     document.documentElement.classList.toggle('cursor-on', Boolean(s.cursorEnabled));
   }
 
-  function getSupabaseConfig() {
+  function getFirebaseConfig() {
     const s = loadSettings();
-    const url = (DEFAULT_SUPABASE_URL || s.supabaseUrl || '').trim().replace(/\/+$/, '');
-    const key = (DEFAULT_SUPABASE_ANON_KEY || s.supabaseAnonKey || '').trim();
-    return { url, key, enabled: Boolean(url && key) };
+    const url = (s.firebaseDbUrl || DEFAULT_FIREBASE_DB_URL).trim().replace(/\/+$/, '');
+    return { url, enabled: Boolean(url) };
   }
 
-  function sbHeaders(cfg, extra = {}) {
-    return {
-      apikey: cfg.key,
-      Authorization: `Bearer ${cfg.key}`,
-      ...extra
-    };
-  }
-
-  function sanitizePathPart(part) {
-    return String(part || 'user')
-      .trim()
-      .replace(/[^a-zA-Z0-9._-]/g, '_');
-  }
-
-  async function sbFetchVideos() {
-    const cfg = getSupabaseConfig();
-    if (!cfg.enabled) { state.supabaseSyncOk = false; return []; }
+  async function fbFetchVideos() {
+    const cfg = getFirebaseConfig();
+    if (!cfg.enabled) { state.firebaseSyncOk = false; return []; }
     try {
-      const res = await fetch(`${cfg.url}/rest/v1/videos?select=*&order=created_at.desc`, {
-        headers: sbHeaders(cfg),
-        cache: 'no-store'
-      });
-      if (!res.ok) { state.supabaseSyncOk = false; return []; }
-      const rows = await res.json();
-      state.supabaseSyncOk = true;
-      return (Array.isArray(rows) ? rows : []).map((r) => ({
-        id: String(r.id),
-        title: String(r.title || 'Без названия'),
-        desc: String(r.description || ''),
-        tags: Array.isArray(r.tags) ? r.tags : [],
-        poster: String(r.poster_url || ''),
-        url: String(r.video_url || ''),
-        author: String(r.author || DEV_USER),
-        likes: Number(r.likes || 0),
-        comments: Array.isArray(r.comments) ? r.comments : [],
-        pinnedCommentId: r.pinned_comment_id || null,
-        createdAt: Number(r.created_at || Date.now()),
-        source: 'supabase'
+      const res = await fetch(`${cfg.url}/videos.json`, { cache: 'no-store' });
+      if (!res.ok) { state.firebaseSyncOk = false; return []; }
+      const data = await res.json();
+      state.firebaseSyncOk = true;
+      if (!data || typeof data !== 'object') return [];
+      return Object.entries(data).map(([key, r]) => ({
+        id: String(r?.id || key),
+        fbKey: key,
+        title: String(r?.title || 'Без названия'),
+        desc: String(r?.description ?? r?.desc ?? ''),
+        tags: Array.isArray(r?.tags) ? r.tags : [],
+        poster: String(r?.poster_url ?? r?.poster ?? ''),
+        url: String(r?.video_url ?? r?.url ?? ''),
+        author: String(r?.author || DEV_USER),
+        likes: Number(r?.likes || 0),
+        comments: Array.isArray(r?.comments) ? r.comments : [],
+        pinnedCommentId: r?.pinned_comment_id ?? r?.pinnedCommentId ?? null,
+        createdAt: Number(r?.created_at ?? r?.createdAt ?? Date.now()),
+        source: 'firebase'
       }));
     } catch {
-      state.supabaseSyncOk = false;
+      state.firebaseSyncOk = false;
       return [];
     }
   }
 
-  async function sbUploadFile(file, objectPath) {
-    const cfg = getSupabaseConfig();
-    if (!cfg.enabled) throw new Error('Supabase не настроен');
-    const cleanBucket = sanitizePathPart(SUPABASE_BUCKET || 'videos');
-    const cleanPath = String(objectPath || '')
-      .split('/')
-      .filter(Boolean)
-      .map(sanitizePathPart)
-      .join('/');
-    const endpoint = `${cfg.url}/storage/v1/object/${cleanBucket}/${cleanPath}`;
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: sbHeaders(cfg, {
-        'Content-Type': file.type || 'application/octet-stream',
-        'x-upsert': 'true'
-      }),
-      body: file
-    });
-    if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      throw new Error(`Storage ${res.status}${body ? `: ${body.slice(0, 140)}` : ''}`);
-    }
-    return `${cfg.url}/storage/v1/object/public/${cleanBucket}/${cleanPath}`;
-  }
-
-  async function sbInsertVideoRow(v) {
-    const cfg = getSupabaseConfig();
-    if (!cfg.enabled) throw new Error('Supabase не настроен');
-    const res = await fetch(`${cfg.url}/rest/v1/videos`, {
-      method: 'POST',
-      headers: sbHeaders(cfg, { 'Content-Type': 'application/json', Prefer: 'return=representation' }),
+  async function fbPutVideoRow(v) {
+    const cfg = getFirebaseConfig();
+    if (!cfg.enabled) throw new Error('Firebase DB не настроена');
+    const key = encodeURIComponent(v.fbKey || v.id);
+    const res = await fetch(`${cfg.url}/videos/${key}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         id: v.id,
         title: v.title,
         description: v.desc || '',
         author: v.author,
         tags: v.tags || [],
-        video_url: v.url,
+        video_url: v.url || '',
         poster_url: v.poster || '',
         likes: v.likes || 0,
         pinned_comment_id: v.pinnedCommentId || null,
@@ -658,17 +617,18 @@ const SUPABASE_BUCKET = 'videos';
     });
     if (!res.ok) {
       const body = await res.text().catch(() => '');
-      throw new Error(`DB ${res.status}${body ? `: ${body.slice(0, 140)}` : ''}`);
+      throw new Error(`Firebase ${res.status}${body ? `: ${body.slice(0, 140)}` : ''}`);
     }
   }
 
-  async function sbPatchVideoRow(v) {
-    const cfg = getSupabaseConfig();
+  async function fbPatchVideoRow(v) {
+    const cfg = getFirebaseConfig();
     if (!cfg.enabled) return false;
     try {
-      const res = await fetch(`${cfg.url}/rest/v1/videos?id=eq.${encodeURIComponent(v.id)}`, {
+      const key = encodeURIComponent(v.fbKey || v.id);
+      const res = await fetch(`${cfg.url}/videos/${key}.json`, {
         method: 'PATCH',
-        headers: sbHeaders(cfg, { 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           likes: v.likes || 0,
           pinned_comment_id: v.pinnedCommentId || null,
@@ -681,14 +641,12 @@ const SUPABASE_BUCKET = 'videos';
     }
   }
 
-  async function sbDeleteVideoRow(id) {
-    const cfg = getSupabaseConfig();
+  async function fbDeleteVideoRow(v) {
+    const cfg = getFirebaseConfig();
     if (!cfg.enabled) return false;
     try {
-      const res = await fetch(`${cfg.url}/rest/v1/videos?id=eq.${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        headers: sbHeaders(cfg)
-      });
+      const key = encodeURIComponent(typeof v === 'string' ? v : (v.fbKey || v.id));
+      const res = await fetch(`${cfg.url}/videos/${key}.json`, { method: 'DELETE' });
       return res.ok;
     } catch {
       return false;
@@ -723,12 +681,12 @@ const SUPABASE_BUCKET = 'videos';
 
   async function updateStorageBadge() {
     const el = $('#storageBadge'); if (!el) return;
-    const cfg = getSupabaseConfig();
+    const cfg = getFirebaseConfig();
     let mb = '';
     if (navigator.storage?.estimate) {
       try { const { usage = 0 } = await navigator.storage.estimate(); mb = `${(usage / (1024 * 1024)).toFixed(1)} МБ`; } catch {}
     }
-    el.textContent = cfg.enabled ? `Supabase${mb ? ` · ${mb}` : ''}` : `IndexedDB${mb ? ` · ${mb}` : ''}`;
+    el.textContent = cfg.enabled ? `Firebase${mb ? ` · ${mb}` : ''}` : `IndexedDB${mb ? ` · ${mb}` : ''}`;
   }
 
   async function hashPass(password) {
@@ -842,16 +800,16 @@ const SUPABASE_BUCKET = 'videos';
   async function reloadAllVideos(notify = false) {
     let localList = [];
     try { localList = await dbGetAllVideos(); } catch { localList = []; }
-    const [manifestList, sbList] = await Promise.all([fetchRemoteManifest(), sbFetchVideos()]);
+    const [manifestList, fbList] = await Promise.all([fetchRemoteManifest(), fbFetchVideos()]);
     const map = new Map();
     for (const mv of manifestList) map.set(mv.id, mv);
-    for (const sv of sbList) map.set(sv.id, sv);
+    for (const fv of fbList) map.set(fv.id, fv);
     for (const lv of localList) map.set(lv.id, { ...(map.get(lv.id) || {}), ...lv, source: 'local' });
     state.videos = Array.from(map.values()).sort((a, b) => b.createdAt - a.createdAt);
     if (notify) {
-      const cfg = getSupabaseConfig();
-      if (state.supabaseSyncOk) toast(`Supabase: ${sbList.length} видео`);
-      else if (cfg.enabled) toast('Supabase не ответил: проверь URL, ключ и RLS');
+      const cfg = getFirebaseConfig();
+      if (state.firebaseSyncOk) toast(`Firebase: ${fbList.length} видео`);
+      else if (cfg.enabled) toast('Firebase не ответил: проверь URL и Rules');
       else if (state.remoteSyncOk) toast(`Манифест: ${manifestList.length} видео`);
       else toast('Показаны локальные видео');
     }
@@ -1096,7 +1054,7 @@ const SUPABASE_BUCKET = 'videos';
   }
 
   function sourceLabel(src) {
-    if (src === 'supabase') return 'Supabase';
+    if (src === 'firebase') return 'Firebase';
     if (src === 'remote') return 'Сеть';
     return 'Локально';
   }
@@ -1118,9 +1076,8 @@ const SUPABASE_BUCKET = 'videos';
             <label class="opt-row"><span>Кастомный курсор (ПК)</span><input type="checkbox" id="optCursor" ${s.cursorEnabled ? 'checked' : ''} /></label>
             <label class="opt-row"><span>Контекстное меню ПКМ</span><input type="checkbox" id="optCtx" ${s.contextMenuEnabled ? 'checked' : ''} /></label>
           </div>
-          <div class="armor-panel bolts settings-card"><span class="bolt-b l"></span><span class="bolt-b r"></span><h3 class="iron-font" style="margin:0;">Supabase и каталог</h3>
-            <div class="field"><label for="sbUrlInput">Supabase Project URL</label><input id="sbUrlInput" value="${esc(s.supabaseUrl)}" placeholder="https://xxxx.supabase.co" /></div>
-            <div class="field"><label for="sbKeyInput">Supabase Anon Key</label><input id="sbKeyInput" type="password" value="${esc(s.supabaseAnonKey)}" placeholder="eyJ..." /></div>
+          <div class="armor-panel bolts settings-card"><span class="bolt-b l"></span><span class="bolt-b r"></span><h3 class="iron-font" style="margin:0;">Firebase и каталог</h3>
+            <div class="field"><label for="fbUrlInput">Firebase Realtime Database URL</label><input id="fbUrlInput" value="${esc(s.firebaseDbUrl)}" placeholder="https://...-default-rtdb.firebaseio.com" /></div>
             <div class="field"><label for="manifestInput">URL манифеста (fallback)</label><input id="manifestInput" value="${esc(s.manifestUrl)}" placeholder="./manifest.json" /></div>
             <div class="row-actions">
               <button type="button" class="btn-primary" id="btnSyncNow">Сохранить и синхронизировать</button>
@@ -1141,8 +1098,7 @@ const SUPABASE_BUCKET = 'videos';
       $('#optCtx').onchange = (e) => { const c = loadSettings(); c.contextMenuEnabled = e.target.checked; saveSettings(c); };
       $('#btnSyncNow').onclick = async () => {
         const c = loadSettings();
-        c.supabaseUrl = $('#sbUrlInput').value.trim();
-        c.supabaseAnonKey = $('#sbKeyInput').value.trim();
+        c.firebaseDbUrl = ($('#fbUrlInput').value || DEFAULT_FIREBASE_DB_URL).trim().replace(/\/+$/, '');
         c.manifestUrl = $('#manifestInput').value.trim();
         saveSettings(c);
         await reloadAllVideos(true);
@@ -1168,7 +1124,7 @@ const SUPABASE_BUCKET = 'videos';
       const v = state.videos.find((x) => x.id === state.currentVideoId);
       if (!v) { state.view = 'home'; render(); return; }
       hideMiniPlayer();
-      const url = getVideoSrc(v), me = getSession(), canDel = v.source === 'local' || (v.source === 'supabase' && (me === v.author || me === DEV_USER));
+      const url = getVideoSrc(v), me = getSession(), canDel = v.source === 'local' || (v.source === 'firebase' && (me === v.author || me === DEV_USER));
       const isLiked = loadLikedIds().has(v.id), isSub = loadSubs().has(v.author), isWL = loadWatchLater().has(v.id);
       const savedProg = loadProgress()[v.id]?.time || 0;
 
@@ -1231,7 +1187,7 @@ const SUPABASE_BUCKET = 'videos';
       };
 
       async function persistVideoChanges() {
-        if (v.source === 'supabase') await sbPatchVideoRow(v);
+        if (v.source === 'firebase') await fbPatchVideoRow(v);
         if (v.source === 'local' || v.blob) await dbPutVideo({ ...v, source: 'local' });
       }
 
@@ -1283,7 +1239,7 @@ const SUPABASE_BUCKET = 'videos';
 
       if (canDel) $('#delVideoBtn').onclick = async () => {
         document.removeEventListener('keydown', keyHandler);
-        if (v.source === 'supabase') await sbDeleteVideoRow(v.id);
+        if (v.source === 'firebase') await fbDeleteVideoRow(v);
         if (v.source === 'local') await dbDeleteVideo(v.id);
         state.videos = state.videos.filter((x) => x.id !== v.id);
         history.replaceState(null, '', location.pathname + location.search); pushNotif(`Удалено видео «${v.title}»`); state.view = 'home'; render();
@@ -1294,40 +1250,37 @@ const SUPABASE_BUCKET = 'videos';
     if (state.view === 'upload') {
       const user = getSession();
       if (!user) { main.innerHTML = `<div class="section-head"><h1 class="section-title iron-font">Загрузка видео</h1></div><div class="empty-state">Войдите в аккаунт.<br /><br /><button class="btn-primary" type="button" id="needLoginBtn">Войти</button></div>`; $('#needLoginBtn').onclick = () => openAuth('login'); return; }
-      const cfg = getSupabaseConfig();
-      main.innerHTML = `<div class="section-head"><h1 class="section-title iron-font">Загрузка видео</h1></div><div class="armor-panel bolts" style="padding:18px;"><span class="bolt-b l"></span><span class="bolt-b r"></span><form class="form-stack" id="uploadForm"><div class="field"><label for="vidTitle">Название</label><input id="vidTitle" required maxlength="100" /></div><div class="field"><label for="vidTags">Теги (через запятую)</label><input id="vidTags" placeholder="код, обзор, музыка" maxlength="120" /></div><div class="field"><label for="vidDesc">Описание</label><textarea id="vidDesc" maxlength="500"></textarea></div><div class="field"><label for="vidFile">Видеофайл (${cfg.enabled ? 'Supabase Storage' : 'локально в браузере'})</label><input id="vidFile" type="file" accept="video/*" required /></div><div class="row-actions"><button class="btn-primary" type="submit">Опубликовать</button><button type="button" id="cancelUploadBtn">Отмена</button></div></form></div>`;
+      const cfg = getFirebaseConfig();
+      main.innerHTML = `<div class="section-head"><h1 class="section-title iron-font">Загрузка видео</h1></div><div class="armor-panel bolts" style="padding:18px;"><span class="bolt-b l"></span><span class="bolt-b r"></span><form class="form-stack" id="uploadForm"><div class="field"><label for="vidTitle">Название</label><input id="vidTitle" required maxlength="100" /></div><div class="field"><label for="vidTags">Теги (через запятую)</label><input id="vidTags" placeholder="код, обзор, музыка" maxlength="120" /></div><div class="field"><label for="vidDesc">Описание</label><textarea id="vidDesc" maxlength="500"></textarea></div><div class="field"><label for="vidUrl">Прямая ссылка на видео (MP4/WebM, необязательно для локального файла)</label><input id="vidUrl" type="url" placeholder="https://..." /></div><div class="field"><label for="vidFile">Видеофайл (сохраняется локально в IndexedDB; метаданные в Firebase)</label><input id="vidFile" type="file" accept="video/*" /></div><div class="row-actions"><button class="btn-primary" type="submit">Опубликовать</button><button type="button" id="cancelUploadBtn">Отмена</button></div></form></div>`;
       $('#cancelUploadBtn').onclick = () => { state.view = 'home'; render(); };
       $('#uploadForm').onsubmit = async (e) => {
-        e.preventDefault(); const file = $('#vidFile').files[0]; if (!file) return;
-        const poster = await generatePosterFromBlob(file);
+        e.preventDefault();
+        const file = $('#vidFile').files[0];
+        const directUrl = $('#vidUrl').value.trim();
+        if (!file && !directUrl) { toast('Выберите файл или укажите ссылку на видео'); return; }
+        const poster = file ? await generatePosterFromBlob(file) : '';
         const tags = $('#vidTags').value.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 6);
         const id = 'vid_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-        const base = { id, title: $('#vidTitle').value.trim(), desc: $('#vidDesc').value.trim(), tags, poster, author: user, likes: 0, comments: [], pinnedCommentId: null, createdAt: Date.now() };
-        if (cfg.enabled) {
+        const base = { id, fbKey: id, title: $('#vidTitle').value.trim(), desc: $('#vidDesc').value.trim(), tags, poster, url: directUrl, author: user, likes: 0, comments: [], pinnedCommentId: null, createdAt: Date.now() };
+        if (cfg.enabled && directUrl) {
           try {
-            toast('Загрузка в Supabase...');
-            const ext = (file.name.split('.').pop() || 'mp4').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'mp4';
-            const safeUser = sanitizePathPart(user);
-            const videoUrl = await sbUploadFile(file, `${safeUser}/${id}.${ext}`);
-            let posterUrl = '';
-            if (poster) {
-              const pBlob = await (await fetch(poster)).blob();
-              posterUrl = await sbUploadFile(pBlob, `${safeUser}/${id}.jpg`);
-            }
-            const cloudVideo = { ...base, url: videoUrl, poster: posterUrl, source: 'supabase' };
-            await sbInsertVideoRow(cloudVideo);
+            const cloudVideo = { ...base, source: 'firebase' };
+            await fbPutVideoRow(cloudVideo);
             state.videos.unshift(cloudVideo);
-            pushNotif(`Опубликовано в Supabase: «${cloudVideo.title}»`);
-            toast('Видео опубликовано в облаке');
+            pushNotif(`Опубликовано в Firebase: «${cloudVideo.title}»`);
+            toast('Видео опубликовано в Firebase');
             state.view = 'home'; render();
             return;
           } catch (err) {
-            toast(`Ошибка Supabase: ${err?.message || err}`);
+            toast(`Ошибка Firebase: ${err?.message || err}`);
             return;
           }
         }
-        const localVideo = { ...base, blob: file, source: 'local' };
+        const localVideo = { ...base, blob: file || null, source: 'local' };
         await dbPutVideo(localVideo); state.videos.unshift(localVideo);
+        if (cfg.enabled) {
+          try { await fbPutVideoRow({ ...base, url: '' }); } catch {}
+        }
         pushNotif(`Опубликовано локально: «${localVideo.title}»`);
         toast('Видео сохранено локально'); state.view = 'home'; render();
       };
@@ -1390,7 +1343,7 @@ const SUPABASE_BUCKET = 'videos';
               </div>
             </div>
           </article>`;
-      }).join('')}</div>` : `<div class="empty-state">Видео не найдены. Укажите Supabase URL и Anon Key в Настройках или загрузите ролик.</div>`}`;
+      }).join('')}</div>` : `<div class="empty-state">Видео не найдены. Проверьте Firebase URL в Настройках или загрузите ролик.</div>`}`;
 
     if ($('#refreshFeedBtn')) $('#refreshFeedBtn').onclick = async () => { await reloadAllVideos(true); render(); };
     $$('[data-filter]').forEach((b) => b.onclick = () => { state.filter = b.dataset.filter; render(); });
