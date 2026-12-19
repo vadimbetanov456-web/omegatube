@@ -530,6 +530,7 @@
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const esc = (str) => String(str ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const cleanTag = (t) => String(t ?? '').trim().replace(/^#+/, '').toLowerCase();
 
   let toastTimer;
   function toast(msg) {
@@ -578,7 +579,7 @@
         fbKey: key,
         title: String(r?.title || 'Без названия'),
         desc: String(r?.description ?? r?.desc ?? ''),
-        tags: Array.isArray(r?.tags) ? r.tags : [],
+        tags: Array.isArray(r?.tags) ? r.tags.map(cleanTag).filter(Boolean) : [],
         poster: String(r?.poster_url ?? r?.poster ?? ''),
         url: String(r?.video_url ?? r?.url ?? ''),
         author: String(r?.author || DEV_USER),
@@ -606,7 +607,7 @@
         title: v.title,
         description: v.desc || '',
         author: v.author,
-        tags: v.tags || [],
+        tags: (v.tags || []).map(cleanTag).filter(Boolean),
         video_url: v.url || '',
         poster_url: v.poster || '',
         likes: v.likes || 0,
@@ -755,7 +756,12 @@
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const req = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).getAll();
-      req.onsuccess = () => resolve((req.result || []).map((v) => ({ ...v, source: 'local' }))); req.onerror = () => reject(req.error);
+      req.onsuccess = () => resolve((req.result || []).map((v) => ({
+        ...v,
+        tags: Array.isArray(v.tags) ? v.tags.map(cleanTag).filter(Boolean) : [],
+        source: 'local'
+      })));
+      req.onerror = () => reject(req.error);
     });
   }
   async function dbPutVideo(video) {
@@ -786,7 +792,7 @@
         .filter((x) => x && x.id && x.url)
         .map((x) => ({
           id: String(x.id), title: String(x.title || 'Без названия'), desc: String(x.desc || ''),
-          tags: Array.isArray(x.tags) ? x.tags : [], poster: String(x.poster || ''), url: String(x.url),
+          tags: Array.isArray(x.tags) ? x.tags.map(cleanTag).filter(Boolean) : [], poster: String(x.poster || ''), url: String(x.url),
           author: String(x.author || DEV_USER), likes: Number(x.likes || 0),
           comments: Array.isArray(x.comments) ? x.comments : [], pinnedCommentId: x.pinnedCommentId || null,
           createdAt: Number(x.createdAt || Date.now()), source: 'remote'
@@ -971,8 +977,8 @@
         if (!pl || !(pl.videoIds || []).includes(v.id)) return false;
       }
       if (state.filter === 'verified' && !users[v.author]?.verified) return false;
-      if (state.tag && !(v.tags || []).includes(state.tag)) return false;
-      if (q) return v.title.toLowerCase().includes(q) || v.author.toLowerCase().includes(q) || (v.tags || []).some((t) => t.toLowerCase().includes(q));
+      if (state.tag && !(v.tags || []).map(cleanTag).includes(cleanTag(state.tag))) return false;
+      if (q) return v.title.toLowerCase().includes(q) || v.author.toLowerCase().includes(q) || (v.tags || []).some((t) => cleanTag(t).includes(q));
       return true;
     });
     if (state.sort === 'likes') list = [...list].sort((a, b) => (b.likes || 0) - (a.likes || 0));
@@ -1142,7 +1148,7 @@
           <span class="bolt-b l"></span><span class="bolt-b r"></span>
           <h2 class="iron-font" style="margin:0;font-size:20px;">${esc(v.title)}</h2>
           <div class="card-meta"><span class="author-inline">${esc(v.author)} ${verifyIcon(v.author)}</span><span>${sourceLabel(v.source)} · ${new Date(v.createdAt).toLocaleString('ru-RU')}</span></div>
-          ${(v.tags || []).length ? `<div class="tags-row">${v.tags.map((t) => `<span class="tag-pill">#${esc(t)}</span>`).join('')}</div>` : ''}
+          ${(v.tags || []).length ? `<div class="tags-row">${v.tags.map((t) => `<span class="tag-pill">#${esc(cleanTag(t))}</span>`).join('')}</div>` : ''}
           ${v.desc ? `<p style="margin:0;color:var(--text-dim);white-space:pre-wrap;">${esc(v.desc)}</p>` : ''}
           <div class="row-actions">
             <button type="button" class="${isLiked ? 'btn-danger' : 'btn-primary'}" id="likeVideoBtn">${isLiked ? 'Убрать лайк' : 'Нравится'} (<span id="likeCountVal">${v.likes || 0}</span>)</button>
@@ -1251,7 +1257,7 @@
       const user = getSession();
       if (!user) { main.innerHTML = `<div class="section-head"><h1 class="section-title iron-font">Загрузка видео</h1></div><div class="empty-state">Войдите в аккаунт.<br /><br /><button class="btn-primary" type="button" id="needLoginBtn">Войти</button></div>`; $('#needLoginBtn').onclick = () => openAuth('login'); return; }
       const cfg = getFirebaseConfig();
-      main.innerHTML = `<div class="section-head"><h1 class="section-title iron-font">Загрузка видео</h1></div><div class="armor-panel bolts" style="padding:18px;"><span class="bolt-b l"></span><span class="bolt-b r"></span><form class="form-stack" id="uploadForm"><div class="field"><label for="vidTitle">Название</label><input id="vidTitle" required maxlength="100" /></div><div class="field"><label for="vidTags">Теги (через запятую)</label><input id="vidTags" placeholder="код, обзор, музыка" maxlength="120" /></div><div class="field"><label for="vidDesc">Описание</label><textarea id="vidDesc" maxlength="500"></textarea></div><div class="field"><label for="vidUrl">Прямая ссылка на видео (MP4/WebM, необязательно для локального файла)</label><input id="vidUrl" type="url" placeholder="https://..." /></div><div class="field"><label for="vidFile">Видеофайл (сохраняется локально в IndexedDB; метаданные в Firebase)</label><input id="vidFile" type="file" accept="video/*" /></div><div class="row-actions"><button class="btn-primary" type="submit">Опубликовать</button><button type="button" id="cancelUploadBtn">Отмена</button></div></form></div>`;
+      main.innerHTML = `<div class="section-head"><h1 class="section-title iron-font">Загрузка видео</h1></div><div class="armor-panel bolts" style="padding:18px;"><span class="bolt-b l"></span><span class="bolt-b r"></span><form class="form-stack" id="uploadForm"><div class="field"><label for="vidTitle">Название</label><input id="vidTitle" required maxlength="100" /></div><div class="field"><label for="vidTags">Теги (через запятую, без #)</label><input id="vidTags" placeholder="код, обзор, музыка" maxlength="120" /></div><div class="field"><label for="vidDesc">Описание</label><textarea id="vidDesc" maxlength="500"></textarea></div><div class="field"><label for="vidUrl">Прямая ссылка на видео (MP4/WebM, необязательно для локального файла)</label><input id="vidUrl" type="url" placeholder="https://..." /></div><div class="field"><label for="vidFile">Видеофайл (сохраняется локально в IndexedDB; метаданные в Firebase)</label><input id="vidFile" type="file" accept="video/*" /></div><div class="row-actions"><button class="btn-primary" type="submit">Опубликовать</button><button type="button" id="cancelUploadBtn">Отмена</button></div></form></div>`;
       $('#cancelUploadBtn').onclick = () => { state.view = 'home'; render(); };
       $('#uploadForm').onsubmit = async (e) => {
         e.preventDefault();
@@ -1259,7 +1265,7 @@
         const directUrl = $('#vidUrl').value.trim();
         if (!file && !directUrl) { toast('Выберите файл или укажите ссылку на видео'); return; }
         const poster = file ? await generatePosterFromBlob(file) : '';
-        const tags = $('#vidTags').value.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 6);
+        const tags = $('#vidTags').value.split(',').map(cleanTag).filter(Boolean).slice(0, 6);
         const id = 'vid_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
         const base = { id, fbKey: id, title: $('#vidTitle').value.trim(), desc: $('#vidDesc').value.trim(), tags, poster, url: directUrl, author: user, likes: 0, comments: [], pinnedCommentId: null, createdAt: Date.now() };
         if (cfg.enabled && directUrl) {
@@ -1279,10 +1285,19 @@
         const localVideo = { ...base, blob: file || null, source: 'local' };
         await dbPutVideo(localVideo); state.videos.unshift(localVideo);
         if (cfg.enabled) {
-          try { await fbPutVideoRow({ ...base, url: '' }); } catch {}
+          try {
+            await fbPutVideoRow({ ...base, url: '' });
+            pushNotif(`Опубликовано локально (метаданные в Firebase): «${localVideo.title}»`);
+            toast('Видео сохранено локально, метаданные в Firebase');
+          } catch (err) {
+            pushNotif(`Опубликовано локально: «${localVideo.title}»`);
+            toast(`Локально сохранено, но Firebase ошибка: ${err?.message || err}`);
+          }
+        } else {
+          pushNotif(`Опубликовано локально: «${localVideo.title}»`);
+          toast('Видео сохранено локально');
         }
-        pushNotif(`Опубликовано локально: «${localVideo.title}»`);
-        toast('Видео сохранено локально'); state.view = 'home'; render();
+        state.view = 'home'; render();
       };
       return;
     }
@@ -1320,7 +1335,7 @@
           </select>
         </div>
       </div>
-      ${state.tag ? `<div class="toolbar-row"><span class="tag-pill">Тег: #${esc(state.tag)}</span><button type="button" class="chip" id="clearTagBtn">Сбросить</button></div>` : ''}
+      ${state.tag ? `<div class="toolbar-row"><span class="tag-pill">Тег: #${esc(cleanTag(state.tag))}</span><button type="button" class="chip" id="clearTagBtn">Сбросить</button></div>` : ''}
       ${list.length ? `<div class="video-grid">${list.map((v) => {
         const src = getVideoSrc(v), inWL = wl.has(v.id), pr = progMap[v.id];
         const pct = pr && pr.duration ? Math.min(100, Math.round((pr.time / pr.duration) * 100)) : 0;
@@ -1335,7 +1350,7 @@
             <div class="card-body">
               <h3 class="card-title" title="${esc(v.title)}">${esc(v.title)}</h3>
               <div class="card-meta"><span class="author-inline">${esc(v.author)} ${verifyIcon(v.author)}</span><span>Лайки: ${v.likes || 0} · Ком: ${commentsCount(v)}</span></div>
-              ${(v.tags || []).length ? `<div class="tags-row">${v.tags.map((t) => `<button type="button" class="tag-pill" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>` : ''}
+              ${(v.tags || []).length ? `<div class="tags-row">${v.tags.map((t) => { const ct = cleanTag(t); return `<button type="button" class="tag-pill" data-tag="${esc(ct)}">#${esc(ct)}</button>`; }).join('')}</div>` : ''}
               <div class="card-actions">
                 <button type="button" class="btn-primary" data-open="${esc(v.id)}">${pct > 0 ? `Продолжить (${pct}%)` : 'Смотреть'}</button>
                 <button type="button" data-wl="${esc(v.id)}">${inWL ? 'Сохранено' : 'Позже'}</button>
@@ -1349,7 +1364,7 @@
     $$('[data-filter]').forEach((b) => b.onclick = () => { state.filter = b.dataset.filter; render(); });
     if ($('#sortSelect')) $('#sortSelect').onchange = (e) => { state.sort = e.target.value; render(); };
     if ($('#clearTagBtn')) $('#clearTagBtn').onclick = () => { state.tag = ''; render(); };
-    $$('[data-tag]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); state.tag = b.dataset.tag; render(); });
+    $$('[data-tag]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); state.tag = cleanTag(b.dataset.tag); render(); });
     $$('[data-open]').forEach((el) => el.onclick = () => { state.currentVideoId = el.dataset.open; location.hash = 'watch=' + encodeURIComponent(state.currentVideoId); state.view = 'watch'; render(); });
     $$('[data-wl]').forEach((b) => b.onclick = () => { const s = loadWatchLater(); if (s.has(b.dataset.wl)) s.delete(b.dataset.wl); else s.add(b.dataset.wl); saveWatchLater(s); render(); });
     $$('[data-pl]').forEach((b) => b.onclick = () => openPlaylistModal(b.dataset.pl));
